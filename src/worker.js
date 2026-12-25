@@ -507,7 +507,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .walker .body:before{left:-8px;transform-origin:top}.walker .body:after{right:-8px;transform-origin:top;animation-delay:.25s}
 @keyframes swing{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
 @media(max-width:640px){.bubble{font-size:9px;padding:3px 6px}}
-#office3d{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eaf4ee}#office3d canvas{display:block;width:100%}pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
+#office3d{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eaf4ee}#office3d canvas{display:block;width:100%}.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.pipe span{background:#dcfce7;border-radius:999px;padding:5px 10px;font-weight:700;font-size:13px}.bar{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#f59e0b);transition:width .6s}pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
 <nav id="nav"></nav><main id="main">Đang tải…</main>
@@ -527,13 +527,17 @@ const scene='<div id="office3d"></div>';
   m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
   +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
   +'<div class="staff">'
+  +emp("Nhân viên Quảng cáo","Kéo khách về Page","50 USD/ngày","3 chiến dịch đang chạy")
   +emp("Nhân viên Messenger","Nhận tin khách từ Page",d.conversations,"cuộc trò chuyện")
   +emp("Nhân viên AI Tư vấn","AI Meta trả lời mặt tiền",d.knowledge,"câu trong kho tự học")
   +emp("Nhân viên Báo giá & Khóa cứng","Đúng tỉnh, đúng bậc giá","13 tỉnh","giao từ 2 tấn")
   +emp("Nhân viên Chốt đơn","Tóm tắt, chờ khách xác nhận",d.orders,"đơn đã chốt")
   +emp("Nhân viên Kho dữ liệu","Hồ sơ khách, xuất CSV",d.customers,"khách hàng")
   +emp("Nhân viên Zalo","Nhóm Đơn hàng, kết bạn, cảm ơn",d.zalo_tasks,"việc Zalo đang chờ")
+  +emp("Nhân viên Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT bàn giao",d.orders,"đơn đã bàn giao")
+  +emp("Nhân viên Giao hàng & Mua lại","Theo dõi giao, chăm khách cũ",d.customers,"khách trong kho")
   +'</div>'
+  +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
