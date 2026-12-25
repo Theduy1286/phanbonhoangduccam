@@ -240,7 +240,7 @@ async function handleMessengerEvent(env, payload) {
 async function selfEvaluate(env) {
   const convs = await all(env, "SELECT * FROM conversations");
   const total = Math.max(1, convs.length);
-  const knownProv = convs.filter(c => c.province).length;
+  const knownProv = convs.filter(c => ["cho_so_tan","cho_thong_tin","cho_xac_nhan","da_chot"].includes(c.stage)).length;
   const knownTons = convs.filter(c => c.tons).length;
   const orders = (await first(env, "SELECT COUNT(*) n FROM orders"))?.n ?? 0;
   const warns = (await first(env,
@@ -582,7 +582,7 @@ const scene='<div id="office3d"></div>';
   const aiWarn=ts.filter(t=>t.kind==="canh_bao").length;
   const st={};cs.forEach(c=>st[c.stage]=(st[c.stage]||0)+1);
   const total=Math.max(1,cs.length);
-  const knownProv=cs.filter(c=>c.province).length;
+  const knownProv=cs.filter(c=>["cho_so_tan","cho_thong_tin","cho_xac_nhan","da_chot"].includes(c.stage)).length;
   const knownTons=cs.filter(c=>c.tons).length;
   const pct=n=>Math.round(n/total*100);
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Có việc chờ anh quyết':'Chờ việc cần duyệt')+'</small></div>'
