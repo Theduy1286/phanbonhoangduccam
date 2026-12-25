@@ -586,9 +586,9 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .simbtn{background:#14532d;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;margin:4px;cursor:pointer}
 .simbtn.alt{background:#fff;color:#14532d;border:2px solid #14532d}
 .boss small,.assist small{color:#5b4a2f}pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
-</style></head><body>
+.bottomnav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #e5ddc8;display:flex;justify-content:space-around;padding:10px 4px;z-index:50}.bottomnav button{background:none;border:0;font-size:13px;color:#475569}.bottomnav button.on{color:#14532d;font-weight:800}main{padding-bottom:86px}.prio{background:#fff7e0;border:1px solid #f2c94c;border-radius:18px;padding:14px;margin-bottom:14px}</style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
-<nav id="nav"></nav><main id="main">Đang tải…</main>
+<nav id="nav"></nav><main id="main">Đang tải…</main><div class="bottomnav"><button class="on">Tổng quan</button><button>AI Agents</button><button>Tin nhắn</button><button>Báo cáo</button><button>Cài đặt</button></div>
 <script>
 const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách hàng"],["don","Đơn hàng"],["caidat","Cài đặt giá"],["kho","Kho câu trả lời"],["zalo","Việc Zalo"],["nhatky","Nhật ký"]];
 let tab="tongquan";
@@ -613,6 +613,7 @@ const scene='';
   const knownTons=cs.filter(c=>c.tons).length;
   const pct=n=>Math.round(n/total*100);
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Bấm xem việc chờ anh quyết ở dưới':'Chờ việc cần duyệt')+'</small></div>'
+  +'<div class="prio"><b>ƯU TIÊN CỦA ANH</b><p>'+(aiWarn?aiWarn+' cảnh báo AI báo giá cần xử lý':'Không có việc gấp')+' · Kho khách CRM: '+d.customers+' khách · Hội thoại hôm nay: '+(d.today_conversations||0)+'</p></div>'
   +'<div class="card" style="border:2px solid #14532d"><b>Khung chat với trợ lý điều hành</b>'
   +(d.waiting_director?'<p><b>Việc cần anh quyết ('+d.waiting_director+'):</b></p>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small></p>').join(""):'<p>Hiện không có việc nào chờ anh quyết. Hai việc khách Khánh Hòa ngoài vùng anh đã quyết không duyệt lúc 21:34.</p>')
   +'<p><small>Anh nhắn quyết định hoặc chỉ đạo vào đây, em đọc và tự giao việc cho nhân viên liên quan.</small></p>'
