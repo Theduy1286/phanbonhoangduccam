@@ -615,6 +615,24 @@ async function runSim(n){
  }
  prof.innerHTML="<p><b>Hồ sơ khách:</b> Lâm Đồng · 5 tấn · 2.000.000đ/tấn · tổng 10.000.000đ · giao 167 bao · kiểm hàng rồi trả tiền</p>";
 }
+
+let lastConv=null,lastAudit=null;
+async function watchReal(){
+ try{
+  const [d,a,cs]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations")]);
+  const key=d.conversations+"|"+(a[0]?a[0].id+a[0].created:"");
+  if(lastConv!==null&&key!==lastConv){
+   const c=cs[0];
+   const log=document.getElementById("simlog");
+   if(log&&c){
+    log.innerHTML="<p><b>Tin thật vừa vào:</b> "+esc(c.fb_name)+" — "+esc(c.stage)+"</p>";
+    await runSim(0);
+   }
+  }
+  lastConv=key;
+ }catch(e){}
+}
+setInterval(watchReal,10000);
 render();
 </script><script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script><script type="module">import * as THREE from "three";
 window.initOffice = function (data) {
