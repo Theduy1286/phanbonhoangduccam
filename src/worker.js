@@ -554,6 +554,10 @@ window.initOffice = function (data) {
   sun.position.set(6, 12, 4); sun.castShadow = true; scene.add(sun);
   const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 });
   const floor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.25, 10.5), mat(0xc99a63));
+  for (let i = -7; i <= 7; i++) {
+    const plank = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.02, 10.5), mat(0xa97c50));
+    plank.position.set(i, 0.14, 0); scene.add(plank);
+  }
   floor.receiveShadow = true; scene.add(floor);
   const wall = new THREE.Mesh(new THREE.BoxGeometry(15, 4.6, 0.18),
     new THREE.MeshStandardMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.45 }));
@@ -621,9 +625,35 @@ window.initOffice = function (data) {
   const sback = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.85, 0.28), mat(0x1e40af));
   sback.position.set(0, 0.95, -0.4); sofa.add(sback);
   sofa.position.set(-4.8, 0.12, 4.2); scene.add(sofa);
-  function desk(x, z, ry = 0) {
+
+  const meet = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 0.12, 28), mat(0x8a5a33));
+  meet.position.set(0, 0.85, 3.6); meet.castShadow = true; scene.add(meet);
+  const meetLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.18, 0.85, 12), mat(0x475569));
+  meetLeg.position.set(0, 0.42, 3.6); scene.add(meetLeg);
+  for (let i = 0; i < 4; i++) {
+    const a = i / 4 * Math.PI * 2;
+    const ch = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.75, 0.55), mat(0x334155));
+    ch.position.set(Math.cos(a) * 1.55, 0.5, 3.6 + Math.sin(a) * 1.55); scene.add(ch);
+  }
+  const cooler = new THREE.Group();
+  const cbody = new THREE.Mesh(new THREE.BoxGeometry(0.55, 1.1, 0.55), mat(0xf8fafc));
+  cbody.position.y = 0.55; cooler.add(cbody);
+  const bottle = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.65, 16),
+    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.75 }));
+  bottle.position.y = 1.42; cooler.add(bottle);
+  cooler.position.set(7.0, 0.12, 2.6); scene.add(cooler);
+  const printer = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.55, 0.8), mat(0xe2e8f0));
+  printer.position.set(-7.0, 0.55, 0.8); printer.castShadow = true; scene.add(printer);
+  const cabinet = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.5, 0.6), mat(0x8a5a33));
+  cabinet.position.set(3.4, 0.87, -4.85); scene.add(cabinet);
+  for (let i = 0; i < 3; i++) {
+    const trophy = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.16, 0.42, 12),
+      new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.3 }));
+    trophy.position.set(2.7 + i * 0.7, 1.85, -4.85); scene.add(trophy);
+  }
+  function desk(x, z, ry = 0, big = false) {
     const g = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.95), mat(0x9a6a3f));
+    const top = new THREE.Mesh(new THREE.BoxGeometry(big ? 2.7 : 1.9, 0.14, big ? 1.25 : 0.95), mat(big ? 0x6b4423 : 0x9a6a3f));
     top.position.y = 0.82; top.castShadow = true; g.add(top);
     for (const [lx, lz] of [[-0.85, -0.38], [0.85, -0.38], [-0.85, 0.38], [0.85, 0.38]]) {
       const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.09), mat(0x475569));
@@ -636,8 +666,8 @@ window.initOffice = function (data) {
     scr.position.set(0, 1.28, -0.245); g.add(scr);
     const chair = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.58), mat(0x334155));
     chair.position.set(0, 0.5, 0.78); g.add(chair);
-    const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.1), mat(0x334155));
-    back.position.set(0, 0.95, 1.05); g.add(back);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(big ? 0.85 : 0.62, big ? 1.35 : 0.85, 0.12), mat(big ? 0x5b3418 : 0x334155));
+    back.position.set(0, big ? 1.2 : 0.95, 1.05); g.add(back);
     g.position.set(x, 0.12, z); g.rotation.y = ry; scene.add(g); return g;
   }
   function person(color, skin = 0xf2c49b) {
@@ -676,7 +706,26 @@ window.initOffice = function (data) {
     ["Nhân viên Zalo", data.zalo + " việc chờ", 4.8, 0.2, 0x0068ff],
   ];
   const seated = staff.map(([name, note, x, z, c], i) => {
-    desk(x, z); const p = person(c); p.position.set(x, 0.12, z + 0.82);
+    desk(x, z, 0, i === 0); const p = person(i === 0 ? 0x1e3a5f : c);
+    if (i === 0) {
+      p.scale.setScalar(1.18);
+      const shirt = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.55, 0.06), mat(0xffffff));
+      shirt.position.set(0, 1.12, -0.27); p.add(shirt);
+      const tie = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.5, 0.04), mat(0xb91c1c));
+      tie.position.set(0, 1.08, -0.31); p.add(tie);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.5), mat(0x94a3b8));
+      pole.position.set(x + 1.25, 0.9, z - 0.2); scene.add(pole);
+      const flag = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42),
+        new THREE.MeshBasicMaterial({ color: 0xda251d, side: THREE.DoubleSide }));
+      flag.position.set(x + 1.57, 1.42, z - 0.2); scene.add(flag);
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.22, 0.06), mat(0xfbbf24));
+      plate.position.set(x, 1.02, z + 0.45); scene.add(plate);
+    }
+    if (i === 1) {
+      const longHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.55, 4, 12), mat(0x3b2314));
+      longHair.position.set(0, 1.45, 0.16); p.add(longHair);
+    }
+    p.position.set(x, 0.12, z + 0.82);
     p.rotation.y = Math.PI; label(p, name, note); return p;
   });
   const routes = [
