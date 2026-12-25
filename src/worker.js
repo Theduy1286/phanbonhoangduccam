@@ -757,7 +757,7 @@ window.initOffice = function (data) {
       longHair.position.set(0, 1.45, 0.16); p.add(longHair);
     }
     p.position.set(x, 0.12, z + 0.82);
-    p.rotation.y = Math.PI; label(p, name, note); return p;
+    p.rotation.y = i === 0 ? 0.15 : Math.PI; label(p, name, note); return p;
   });
   const routes = [
     { c: 0x1877f2, name: "Messenger giao khách", pts: [[1.6, -1.7], [0, -1.7], [-1.6, -1.7]] },
