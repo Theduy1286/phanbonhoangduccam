@@ -666,23 +666,23 @@ window.initOffice = function (data) {
     labels.push({ obj, el });
   }
   const staff = [
-    ["Giám đốc Hoàng Đức Cẩm", data.waiting + " việc chờ quyết", -4.6, -3.2, 0x14532d],
-    ["Trợ lý điều hành (em)", "quét hộp thư 15 giây", -1.2, -3.4, 0xd97706],
-    ["Nhân viên Messenger", data.conversations + " hội thoại", 2.4, -3.4, 0x1877f2],
-    ["Nhân viên AI Tư vấn", data.knowledge + " câu trong kho", 5.6, -2.6, 0x7c3aed],
-    ["Nhân viên Báo giá", "13 tỉnh, từ 2 tấn", -4.4, 0.6, 0xea580c],
-    ["Nhân viên Chốt đơn", data.orders + " đơn đã chốt", -0.8, 0.8, 0xdc2626],
-    ["Nhân viên Kho dữ liệu", data.customers + " khách", 2.8, 0.8, 0x0891b2],
-    ["Nhân viên Zalo", data.zalo + " việc chờ", 5.8, 1.2, 0x0068ff],
+    ["Giám đốc Hoàng Đức Cẩm", data.waiting + " việc chờ quyết", -4.8, -3.4, 0x14532d],
+    ["Trợ lý điều hành (em)", "quét hộp thư 15 giây", -1.6, -3.4, 0xd97706],
+    ["Nhân viên Messenger", data.conversations + " hội thoại", 1.6, -3.4, 0x1877f2],
+    ["Nhân viên AI Tư vấn", data.knowledge + " câu trong kho", 4.8, -3.4, 0x7c3aed],
+    ["Nhân viên Báo giá", "13 tỉnh, từ 2 tấn", -4.8, 0.2, 0xea580c],
+    ["Nhân viên Chốt đơn", data.orders + " đơn đã chốt", -1.6, 0.2, 0xdc2626],
+    ["Nhân viên Kho dữ liệu", data.customers + " khách", 1.6, 0.2, 0x0891b2],
+    ["Nhân viên Zalo", data.zalo + " việc chờ", 4.8, 0.2, 0x0068ff],
   ];
   const seated = staff.map(([name, note, x, z, c], i) => {
     desk(x, z); const p = person(c); p.position.set(x, 0.12, z + 0.82);
     p.rotation.y = Math.PI; label(p, name, note); return p;
   });
   const routes = [
-    { c: 0x1877f2, name: "Messenger giao khách", pts: [[2.4, -1.6], [0.6, -1.4], [-1.2, -1.6]] },
-    { c: 0x7c3aed, name: "AI giao chốt đơn", pts: [[5.6, -0.8], [2.5, 0.2], [-0.8, 2.4]] },
-    { c: 0xdc2626, name: "Chốt giao Zalo", pts: [[-0.8, 2.6], [2.6, 3.0], [5.8, 2.8]] },
+    { c: 0x1877f2, name: "Messenger giao khách", pts: [[1.6, -1.7], [0, -1.7], [-1.6, -1.7]] },
+    { c: 0x7c3aed, name: "AI giao chốt đơn", pts: [[4.8, -1.7], [1.6, 1.9], [-1.6, 1.9]] },
+    { c: 0xdc2626, name: "Chốt giao Zalo", pts: [[-1.6, 1.9], [1.6, 2.6], [4.8, 1.9]] },
   ];
   const walkers = routes.map((r, i) => {
     const p = person(r.c); label(p, r.name, "đang bàn giao");
