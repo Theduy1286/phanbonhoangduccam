@@ -596,7 +596,7 @@ small{color:#64748b}.num,.emp .big{color:#4ade80;font-variant-numeric:tabular-nu
 .fab{position:fixed;right:16px;bottom:86px;background:#16a34a;color:#fff;border:0;border-radius:999px;padding:14px 18px;font-weight:800;box-shadow:0 10px 24px #0008;z-index:60}
 .sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;color:#1f2937;border-radius:22px 22px 0 0;padding:20px;z-index:70;box-shadow:0 -12px 32px #000a;transform:translateY(110%);transition:transform .35s}.sheet.open{transform:none}
 input,textarea{background:#fff;color:#1f2937;border-color:#cbd5e1}
-</style></head><body>
+.agent{display:flex!important;gap:12px;align-items:flex-start;overflow:hidden;word-break:break-word}.agent .ava{flex:0 0 52px;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px}.agent .grow{flex:1;min-width:0}.scorepill{flex:0 0 auto;font-size:15px;padding:7px 12px;border-radius:999px;box-shadow:0 4px 12px #0003}.agent b{font-size:17px}</style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
 <nav id="nav"></nav><main id="main">Đang tải…</main><div class="bottomnav"><button class="on">Tổng quan</button><button>AI Agents</button><button>Tin nhắn</button><button>Báo cáo</button><button>Cài đặt</button></div>
 <script>
