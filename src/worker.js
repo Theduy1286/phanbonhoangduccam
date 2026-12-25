@@ -590,6 +590,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách hàng"],["don","Đơn hàng"],["caidat","Cài đặt giá"],["kho","Kho câu trả lời"],["zalo","Việc Zalo"],["nhatky","Nhật ký"]];
 let tab="tongquan";
 const $=s=>document.querySelector(s);
+window.uploadAcc=async()=>{const f=document.getElementById("accfile").files[0];if(!f){alert("Anh chọn file Excel trước ạ");return}await api("/api/accountant-upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,size:f.size})});document.getElementById("accout").innerHTML="<p>Đã up "+esc(f.name)+" cho Kế toán kiểm tra đơn đã giao và tính tiền về.</p>"};
 window.sendBossChat=async()=>{const v=document.getElementById("bosschat").value.trim();if(!v)return;await api("/api/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});document.getElementById("bosschatout").innerHTML="<p>Đã nhận chỉ đạo của anh: "+esc(v)+"</p>";document.getElementById("bosschat").value=""};
 window.sendDecision=async(id)=>{const v=document.getElementById("dec"+id).value.trim();if(!v){alert("Anh nhắn quyết định vào khung chat trước ạ");return}await api("/api/tasks/"+id+"/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});load()};
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.href="/login";throw new Error("chưa đăng nhập")}return r.json()}
@@ -614,6 +615,7 @@ const scene='<div id="office3d"></div>';
   +'<p><small>Anh nhắn quyết định hoặc chỉ đạo vào đây, em đọc và tự giao việc cho nhân viên liên quan.</small></p>'
   +ts.filter(t=>t.kind==="chi_dao_giam_doc").slice(0,5).map(t=>'<p><b>'+(t.status==="da_xong"?"✅ Đã làm xong":t.status==="dang_lam"?"⏳ Đang làm":"📩 Đã nhận")+'</b> — '+esc(t.payload)+' <small>('+fmtTime(t.created)+')</small></p>').join("")
   +'<input id="bosschat" placeholder="Anh nhắn chỉ đạo cho em…" style="width:70%;padding:12px;border:1px solid #14532d;border-radius:10px"> <button class="act" onclick="sendBossChat()">Gửi</button><div id="bosschatout"></div></div>'
+  +'<div class="card" style="border:2px solid #0369a1"><b>Kế toán — up bảng Excel đơn hàng</b><p><small>Anh up trực tiếp bảng Excel cho Kế toán kiểm tra đơn đã giao và tính tiền về.</small></p><input type="file" id="accfile" accept=".xlsx,.xls,.csv"> <button class="act" onclick="uploadAcc()">Up cho Kế toán</button><div id="accout"></div></div>'
   +(d.waiting_director?'<div class="card" style="border:2px solid #d97706"><b>Việc chờ Giám đốc quyết ('+d.waiting_director+')</b>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small><br><input id="dec'+t.id+'" placeholder="Anh nhắn quyết định: không giao, không bán, chặn khách này" style="width:70%;padding:10px;border:1px solid #d97706;border-radius:10px"> <button class="act" onclick="sendDecision('+t.id+')">Gửi quyết định</button></p>').join("")+'<p><small>Anh nhắn quyết định vào khung chat dưới từng việc, em xử lý tiếp đúng như anh dặn.</small></p></div>':'')
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
@@ -1212,6 +1214,16 @@ export default {
     if (doneMatch && request.method === "POST") {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/accountant-upload" && request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      await run(env,
+        "INSERT INTO tasks(kind,title,payload,status,created) VALUES(?,?,?,?,?)",
+        "ke_toan_excel", "Kế toán nhận bảng Excel đơn hàng",
+        `File ${b.name || "excel"} (${b.size || 0} byte): kiểm tra đơn đã giao, tính tiền về, báo cáo trực tiếp Giám đốc`,
+        "cho", now());
+      await audit(env, "ke_toan", "nhan_excel", `Kế toán nhận file ${b.name || ""}`);
       return json({ ok: true });
     }
     if (path === "/api/boss-chat" && request.method === "POST") {
