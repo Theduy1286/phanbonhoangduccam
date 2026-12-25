@@ -238,7 +238,7 @@ async function handleMessengerEvent(env, payload) {
 
 // ---------- tự đánh giá & nâng cấp nhân viên ----------
 async function selfEvaluate(env) {
-  const convs = await all(env, "SELECT * FROM conversations");
+  const convs = await all(env, "SELECT cv.*, cu.fb_name FROM conversations cv LEFT JOIN customers cu ON cu.id=cv.customer_id");
   const total = Math.max(1, convs.length);
   const knownProv = convs.filter(c => ["cho_so_tan","cho_thong_tin","cho_xac_nhan","da_chot"].includes(c.stage)).length;
   const knownTons = convs.filter(c => c.tons).length;
@@ -606,7 +606,8 @@ const scene='<div id="office3d"></div>';
   const knownProv=cs.filter(c=>["cho_so_tan","cho_thong_tin","cho_xac_nhan","da_chot"].includes(c.stage)).length;
   const knownTons=cs.filter(c=>c.tons).length;
   const pct=n=>Math.round(n/total*100);
-  m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Có việc chờ anh quyết':'Chờ việc cần duyệt')+'</small></div>'
+  m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Bấm xem việc chờ anh quyết ở dưới':'Chờ việc cần duyệt')+'</small></div>'
+  +(d.waiting_director?'<div class="card" style="border:2px solid #d97706"><b>Việc chờ Giám đốc quyết ('+d.waiting_director+')</b>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small></p>').join("")+'<p><small>Anh quyết xong nhắn em trong chat, em xử lý tiếp và đóng việc.</small></p></div>':'')
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
