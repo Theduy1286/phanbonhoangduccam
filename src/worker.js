@@ -1035,6 +1035,13 @@ export default {
     const path = url.pathname;
 
     if (path === "/health") return json({ ok: true });
+    if (path === "/manifest.json") {
+      return new Response(JSON.stringify({name:"Hoàng Đức Cẩm Điều Hành",short_name:"HDC Điều Hành",start_url:"/",display:"standalone",background_color:"#fef9e7",theme_color:"#14532d",icons:[{src:"/icon.svg",sizes:"any",type:"image/svg+xml",purpose:"any"}]}),{headers:{"Content-Type":"application/manifest+json"}});
+    }
+    if (path === "/icon.svg") {
+      return new Response('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#14532d"/><text x="256" y="300" font-size="180" font-family="sans-serif" font-weight="bold" fill="#fde68a" text-anchor="middle">HDC</text></svg>',{headers:{"Content-Type":"image/svg+xml"}});
+    }
+
     if (path === "/office.webp") {
       const bin = Uint8Array.from(atob(OFFICE_WEBP_B64), (c) => c.charCodeAt(0));
       return new Response(bin, { headers: {
