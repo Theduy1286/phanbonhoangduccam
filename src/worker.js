@@ -400,6 +400,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .person .body{width:28px;height:34px;border-radius:12px 12px 5px 5px;margin:-2px auto 0}
 .person .lb{font-size:11px;font-weight:800;background:#fff;border-radius:999px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 4px #0002}
 @keyframes bob{0%,100%{margin-top:0}50%{margin-top:-6px}}
+.scene{position:relative}
+.walker{position:absolute;width:64px;text-align:center;z-index:5;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.walker .head{width:20px;height:20px;border-radius:50%;background:#f2c49b;margin:auto;border:2px solid #fff}
+.walker .body{width:26px;height:32px;border-radius:11px 11px 5px 5px;margin:-2px auto 0}
+.walker .lb{font-size:10px;font-weight:800;background:#fff;border-radius:999px;padding:1px 5px;white-space:nowrap;box-shadow:0 1px 4px #0003}
+.w1{animation-name:walk1;animation-duration:7s}
+.w2{animation-name:walk2;animation-duration:9s;animation-delay:1.2s}
+.w3{animation-name:walk3;animation-duration:8s;animation-delay:2.4s}
+@keyframes walk1{0%,18%{left:8%;top:62%}42%,60%{left:42%;top:52%}82%,100%{left:8%;top:62%}}
+@keyframes walk2{0%,18%{left:42%;top:52%}42%,60%{left:74%;top:62%}82%,100%{left:42%;top:52%}}
+@keyframes walk3{0%,18%{left:74%;top:62%}42%,60%{left:58%;top:82%}82%,100%{left:74%;top:62%}}
 pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
@@ -424,7 +435,10 @@ const desk=(x,y,name,color,badge)=>'<div class="desk" style="left:'+x+'%;top:'+y
   +desk(72,62,"Chốt đơn","#dc2626",d.orders)
   +desk(14,86,"Kho dữ liệu","#0891b2",d.customers)
   +desk(60,86,"Zalo","#0068ff",d.zalo_tasks+" việc")
-  +'</div></div>';
++'<div class="walker w1"><div class="lb">Messenger giao khách</div><div class="head"></div><div class="body" style="background:#1877f2"></div></div>'
+  +'<div class="walker w2"><div class="lb">AI giao chốt đơn</div><div class="head"></div><div class="body" style="background:#7c3aed"></div></div>'
+  +'<div class="walker w3"><div class="lb">Chốt giao Zalo</div><div class="head"></div><div class="body" style="background:#dc2626"></div></div>'
+  +'</div>';
     m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
   +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
   +'<div class="staff">'
