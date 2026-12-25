@@ -235,6 +235,45 @@ async function handleMessengerEvent(env, payload) {
 
 
 
+
+// ---------- tự đánh giá & nâng cấp nhân viên ----------
+async function selfEvaluate(env) {
+  const convs = await all(env, "SELECT * FROM conversations");
+  const total = Math.max(1, convs.length);
+  const knownProv = convs.filter(c => c.province).length;
+  const knownTons = convs.filter(c => c.tons).length;
+  const orders = (await first(env, "SELECT COUNT(*) n FROM orders"))?.n ?? 0;
+  const warns = (await first(env,
+    "SELECT COUNT(*) n FROM tasks WHERE kind='canh_bao' AND status='cho'"))?.n ?? 0;
+  const scores = {
+    messenger: Math.round(knownProv / total * 100) + 20,
+    ai_tu_van: Math.max(20, Math.round(knownTons / total * 100) + 25 - warns * 8),
+    chot_don: orders ? 85 : 35,
+  };
+  const weakest = Object.entries(scores).sort((a, b) => a[1] - b[1])[0];
+  const actions = [];
+  const stuck = convs.filter(c => ["cho_tinh", "cho_so_tan", "moi"].includes(c.stage));
+  for (const c of stuck.slice(0, 20)) {
+    const exists = await first(env,
+      "SELECT id FROM tasks WHERE customer_id=? AND kind='nhac_khach' AND status='cho'", c.customer_id);
+    if (!exists) {
+      await run(env,
+        "INSERT INTO tasks(customer_id,kind,title,payload,status,created) VALUES(?,?,?,?,?,?)",
+        c.customer_id, "nhac_khach",
+        "Nhắc khách " + c.fb_name + " (" + c.stage + ")",
+        c.stage === "cho_tinh"
+          ? "Hỏi khách ở tỉnh nào để báo giá đúng, hỏi thêm khách còn băn khoăn gì"
+          : "Báo giá các bậc đúng tỉnh rồi hỏi khách lấy bao nhiêu tấn, hỏi băn khoăn giá/chất lượng/giao hàng",
+        "cho", nowIso());
+      actions.push("tạo việc nhắc khách " + c.fb_name);
+    }
+  }
+  await audit(env, "tro_ly_dieu_hanh", "tu_danh_gia",
+    `tự đánh giá: Messenger ${scores.messenger}, AI Tư vấn ${scores.ai_tu_van}, Chốt đơn ${scores.chot_don}; yếu nhất ${weakest[0]}; hành động nâng cấp: ${actions.length} việc nhắc khách kẹt phễu`);
+  return { scores, weakest: weakest[0], actions: actions.length,
+    funnel: { total: convs.length, knownProv, knownTons, orders } };
+}
+
 // ---------- lọc kho câu trả lời ----------
 async function cleanKnowledge(env) {
   const rows = await all(env, "SELECT * FROM knowledge ORDER BY id");
@@ -562,12 +601,15 @@ const scene='<div id="office3d"></div>';
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho",65,"Theo dõi hẹn giao và khách cũ")
   +'</div>'
   +'<div class="card"><b>Văn phòng đang chạy việc thật</b><p><small>Khách nhắn tới Page là các bộ phận tự chạy việc và giao việc cho nhau, anh không cần bấm gì.</small></p><div id="simlog"></div><div id="simprofile"></div></div>'
-+'<div class="card"><b>Phễu công việc giữa các nhân viên</b><p>Quảng cáo kéo mess → Messenger tiếp tin → AI Tư vấn hỏi tỉnh, báo giá → khách nói số tấn → Chốt đơn có việc → Zalo nhận bàn giao. Nhân viên trước làm kém là nhân viên sau hết việc.</p><p>Tổng khách '+cs.length+' · đã biết tỉnh '+knownProv+' · đã nói số tấn '+knownTons+' · đơn chốt '+d.orders+'</p></div>'
++'<div class="card"><b>Tự đánh giá & nâng cấp nhân viên</b><p><small>Em tự chấm điểm theo phễu, tìm nhân viên yếu nhất và tự tạo việc nâng cấp, anh chỉ nhìn kết quả.</small></p><div id="evalout">Đang tự đánh giá…</div></div>'
+  +'<div class="card"><b>Phễu công việc giữa các nhân viên</b><p>Quảng cáo kéo mess → Messenger tiếp tin → AI Tư vấn hỏi tỉnh, báo giá → khách nói số tấn → Chốt đơn có việc → Zalo nhận bàn giao. Nhân viên trước làm kém là nhân viên sau hết việc.</p><p>Tổng khách '+cs.length+' · đã biết tỉnh '+knownProv+' · đã nói số tấn '+knownTons+' · đơn chốt '+d.orders+'</p></div>'
   +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
-  +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>';if(window.initOffice)initOffice(window.__officeData)}
+  +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>';if(window.initOffice)initOffice(window.__officeData);
+  api("/api/evaluate",{method:"POST"}).then(r=>{const e=document.getElementById("evalout");
+   if(e)e.innerHTML="<p>Messenger <b>"+r.scores.messenger+"</b> · AI Tư vấn <b>"+r.scores.ai_tu_van+"</b> · Chốt đơn <b>"+r.scores.chot_don+"</b></p><p>Yếu nhất: <b>"+esc(r.weakest)+"</b> — em đã tự tạo "+r.actions+" việc nhắc khách đang kẹt phễu để nâng hiệu quả.</p>"}).catch(()=>{})}
  if(tab==="hopthu"){const cs=await api("/api/conversations");
   m.innerHTML=cs.map(c=>'<div class="card"><b>'+esc(c.fb_name)+'</b> <span class="tag">'+esc(c.channel)+'</span> <span class="tag">'+esc(c.stage)+'</span><div id="msgs'+c.id+'"></div><button class="ghost" onclick="loadMsgs('+c.id+')">Xem hội thoại</button></div>').join("")||"<div class=card>Chưa có hội thoại.</div>"}
  if(tab==="khach"){const cs=await api("/api/customers");
@@ -1137,6 +1179,9 @@ export default {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
       return json({ ok: true });
+    }
+    if (path === "/api/evaluate" && request.method === "POST") {
+      return json(await selfEvaluate(env));
     }
     if (path === "/api/ads-snapshot" && request.method === "POST") {
       const body = await request.json();
