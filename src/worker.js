@@ -544,7 +544,7 @@ const scene='<div id="office3d"></div>';
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
   +'<div class="staff">'
-  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page","Chạy 50 USD/ngày, 3 chiến dịch")
+  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page",d.ads?d.ads.campaigns.map(c=>c.name+" $"+c.daily_budget+"/ngày, đã chi hôm nay $"+c.spent_today).join(" · "):"Chưa đọc được chiến dịch")
   +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện")
   +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24")
   +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn")
@@ -1022,6 +1022,7 @@ export default {
         waiting_director: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind IN ('duyet_gia','khieu_nai','ngoai_vung')"),
         zalo_tasks: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind LIKE 'zalo%'"),
         knowledge: await one("SELECT COUNT(*) n FROM knowledge WHERE status='da_duyet'"),
+        ads: s.ads_snapshot ? JSON.parse(s.ads_snapshot) : null,
         operation_mode: operationMode(env, s),
         dry_run: env.DRY_RUN === "1" || !env.PAGE_ACCESS_TOKEN,
       });
@@ -1127,6 +1128,15 @@ export default {
     if (doneMatch && request.method === "POST") {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/ads-snapshot" && request.method === "POST") {
+      const body = await request.json();
+      await run(env,
+        "INSERT INTO settings(key,value) VALUES('ads_snapshot',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        JSON.stringify(body));
+      await audit(env, "nhan_vien_quang_cao", "doc_chien_dich",
+        "đọc chiến dịch thật: " + (body.campaigns || []).map(c => c.name + " $" + c.daily_budget + "/ngày").join(", "));
       return json({ ok: true });
     }
     if (path === "/api/knowledge/clean" && request.method === "POST") {
