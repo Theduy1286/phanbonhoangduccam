@@ -232,6 +232,51 @@ async function handleMessengerEvent(env, payload) {
 }
 
 
+
+// ---------- học kho câu trả lời từ lịch sử hộp thư Page ----------
+// Quét các cuộc trò chuyện cũ, ghép câu khách hỏi với câu Page đã trả lời,
+// chỉ học câu đúng khóa cứng; không tạo khách/đơn/việc từ lịch sử.
+async function learnFromHistory(env) {
+  if (!env.PAGE_ACCESS_TOKEN || !env.PAGE_ID) return { skipped: true };
+  const s = await settings(env);
+  const fields = "id,participants,messages.limit(50){id,message,from,created_time}";
+  const url = `https://graph.facebook.com/v21.0/${env.PAGE_ID}/conversations` +
+    `?fields=${encodeURIComponent(fields)}&limit=50` +
+    `&access_token=${env.PAGE_ACCESS_TOKEN}`;
+  const r = await fetch(url);
+  const data = await r.json();
+  if (data.error) return { error: data.error.message, code: data.error.code };
+  let learned = 0, scanned = 0;
+  for (const conv of data.data || []) {
+    const msgs = [...(conv.messages?.data || [])].reverse();
+    let lastQuestion = "";
+    for (const m of msgs) {
+      if (!m.message) continue;
+      if (m.from?.id !== env.PAGE_ID) { lastQuestion = m.message; continue; }
+      scanned++;
+      const rows = await all(env, "SELECT * FROM knowledge");
+      const { violations, learn } =
+        learnFromMetaDecision(rows, {}, {}, m.message, s);
+      if (violations.length || !learn?.insert) continue;
+      const i = learn.insert;
+      const question = lastQuestion && lastQuestion.length <= 160
+        ? lastQuestion : i.question;
+      const dup = rows.some((k) => k.intent === i.intent &&
+        k.template === i.template);
+      if (dup) continue;
+      await run(env,
+        "INSERT INTO knowledge(question,intent,template,conditions,status," +
+        "price_version,created) VALUES(?,?,?,?,?,?,?)",
+        question, i.intent, i.template, i.conditions, i.status,
+        i.price_version, now());
+      learned++;
+    }
+  }
+  await audit(env, "ai", "hoc_lich_su",
+    `quét ${scanned} câu Page đã trả lời, học thêm ${learned} câu vào kho`);
+  return { scanned, learned };
+}
+
 // ---------- quét hộp thư Page bằng mã truy cập Page ----------
 // Webhook quyền tiêu chuẩn không gửi tin khách thật về; phần mềm tự quét
 // hộp thư Page mỗi 15 giây (cron 1 phút chạy 4 vòng) bằng mã truy cập Page,
@@ -725,6 +770,9 @@ export default {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
       return json({ ok: true });
+    }
+    if (path === "/api/learn-history" && request.method === "POST") {
+      return json(await learnFromHistory(env));
     }
     if (path === "/api/poll" && request.method === "POST") {
       return json(await pollPageInbox(env));

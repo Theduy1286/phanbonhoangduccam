@@ -213,7 +213,17 @@ export function learnFromMetaDecision(rows, cust, conv, text, s = DEFAULT_SETTIN
       ["cod", ["kiem hang", "tra tien", "coc"]],
       ["bag", ["bao 30", "30kg"]],
       ["quality", ["quatest", "huu co 55"]],
-      ["delivery", ["giao tan vuon"]]]) {
+      ["delivery", ["giao tan vuon"]],
+      ["min_tons", ["tu 2 tan", "duoi 2 tan", "khong ghep"]],
+      ["delivery_time", ["3 den 5 ngay", "goi truoc mot ngay", "xe chay"]],
+      ["gift", ["tang them 3 bao", "tang 3 bao"]],
+      ["factory", ["tay ninh", "co so chinh"]],
+      ["hotline", ["0766 100 502"]],
+      ["fake", ["phan gia", "tem nhan"]],
+      ["dosage", ["lieu bon", "tuoi cay"]],
+      ["order_info", ["dia chi vuon", "so zalo"]],
+      ["price", ["bao gia", "gia giao tan"]],
+      ["greeting", ["chi ban phan ga huu co", "o tinh nao"]]]) {
     if (words.some((w) => t.includes(w))) { intent = key; break; }
   }
   if (!intent) return { violations, learn: null };
