@@ -1022,7 +1022,7 @@ export default {
         waiting_director: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind IN ('duyet_gia','khieu_nai','ngoai_vung')"),
         zalo_tasks: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind LIKE 'zalo%'"),
         knowledge: await one("SELECT COUNT(*) n FROM knowledge WHERE status='da_duyet'"),
-        ads: s.ads_snapshot ? JSON.parse(s.ads_snapshot) : null,
+        ads: await (async () => { const r = await first(env, "SELECT value FROM settings WHERE key='ads_snapshot'"); return r ? JSON.parse(r.value) : null; })(),
         operation_mode: operationMode(env, s),
         dry_run: env.DRY_RUN === "1" || !env.PAGE_ACCESS_TOKEN,
       });
