@@ -631,7 +631,7 @@ const scene='<div id="office3d"></div>';
   +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao",d.orders?85:50,d.orders?"Bàn giao đủ đơn":"Chưa có đơn bàn giao")
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho",65,"Theo dõi hẹn giao và khách cũ")
   +emp("KS","#dc2626","Kiểm soát chất lượng","Đọc lại tin AI gửi, bắt lỗi báo sai giá, hứa sai",ts.filter(t=>t.kind==="canh_bao").length+" cảnh báo đang chờ xử lý",ts.filter(t=>t.kind==="canh_bao").length?50:90,"Lỗi lọt tới khách là trừ điểm")
-  +emp("KT","#0369a1","Kế toán & Thu tiền","Báo cáo trực tiếp Giám đốc về COD, VAT, lãi thật",(ts.filter(t=>t.kind==="ke_toan_excel").length?ts.filter(t=>t.kind==="ke_toan_excel").map(t=>(t.status==="da_xong"?"✅ Đã làm xong: ":t.status==="dang_lam"?"⏳ Đang làm: ":"📩 Đã nhận việc: ")+esc(t.payload)).join(" | "):"Chưa có việc Kế toán"),ts.filter(t=>t.kind==="ke_toan_excel"&&t.status==="da_xong").length?85:55,"Kết quả trả ngay trên thẻ này và khung up Excel")
+  +emp("KT","#0369a1","Kế toán & Thu tiền","Báo cáo trực tiếp Giám đốc về COD, VAT, lãi thật",(ts.filter(t=>t.kind==="ke_toan_excel").length?esc(ts.filter(t=>t.kind==="ke_toan_excel")[0].payload):"Chưa có việc Kế toán"),ts.filter(t=>t.kind==="ke_toan_excel"&&t.status==="da_xong").length?85:55,"Kết quả trả ngay trên thẻ này và khung up Excel")
   +emp("CS","#059669","Chăm sóc sau bán","Hỏi thăm sau giao, xử lý khiếu nại, giữ khách cũ",d.customers+" khách cần chăm sóc",65,"Khiếu nại xong, khách hài lòng quay lại")
   +emp("ND","#d97706","Nội dung Page","Bài đăng, video mỗi ngày, kéo khách tự nhiên","Đăng bài mỗi ngày, không trống ngày",55,"Chấm theo lượt xem tự nhiên và khách nhắn từ bài")
   +emp("RM","#7c3aed","Nhân viên Remarketing","Nhắn lại khách cũ, khách đã hỏi chưa chốt theo mùa vụ",d.customers+" khách trong kho, "+ts.filter(t=>t.kind==="remarketing").length+" việc nhắn lại đang chờ",ts.filter(t=>t.kind==="remarketing").length?55:70,"Chấm theo khách trả lời lại và đơn mua lại")
@@ -1237,8 +1237,8 @@ export default {
     const statusMatch = path.match(/^\/api\/tasks\/(\d+)\/status$/);
     if (statusMatch && request.method === "POST") {
       const b = await request.json().catch(() => ({}));
-      await run(env, "UPDATE tasks SET status=?, done_at=? WHERE id=?",
-        String(b.status || "da_xong"), now(), statusMatch[1]);
+      await run(env, "UPDATE tasks SET status=?, done_at=?, payload=? WHERE id=?",
+        String(b.status || "da_xong"), now(), String(b.note || ""), statusMatch[1]);
       await audit(env, "tro_ly_dieu_hanh", "bao_cao_giam_doc",
         `báo cáo Giám đốc trên phần mềm: việc ${statusMatch[1]} ${b.status || "da_xong"} ${b.note || ""}`);
       return json({ ok: true });
