@@ -477,7 +477,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .walker .body:before{left:-8px;transform-origin:top}.walker .body:after{right:-8px;transform-origin:top;animation-delay:.25s}
 @keyframes swing{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
 @media(max-width:640px){.bubble{font-size:9px;padding:3px 6px}}
-pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
+#office3d{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eaf4ee}#office3d canvas{display:block;width:100%}pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
 <nav id="nav"></nav><main id="main">Đang tải…</main>
@@ -491,24 +491,8 @@ function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
   const emp=(name,role,big,note)=>'<div class="emp"><span class="st"><span class="dot"></span>Đang làm việc</span><b>'+name+'</b><small>'+role+'</small><div class="big">'+big+'</div><small>'+note+'</small></div>';
-const tag=(x,y,name,note)=>'<div class="nametag" style="left:'+x+'%;top:'+y+'%">'+name+'<small>'+note+'</small></div>';
-  const scene='<div class="office"><img src="/office.webp" alt="Văn phòng điều hành 3D">'
-  +tag(22,40,"Giám đốc Hoàng Đức Cẩm",d.waiting_director+" việc chờ quyết")
-  +tag(39,31,"Trợ lý điều hành (em)","quét hộp thư 15 giây")
-  +tag(55,30,"Nhân viên Messenger",d.conversations+" hội thoại")
-  +tag(68,40,"Nhân viên AI Tư vấn",d.knowledge+" câu trong kho")
-  +tag(84,48,"Nhân viên Zalo",d.zalo_tasks+" việc chờ")
-  +tag(57,56,"Nhân viên Chốt đơn",d.orders+" đơn đã chốt")
-  +tag(37,66,"Nhân viên Kho dữ liệu",d.customers+" khách")
-  +tag(47,71,"Nhân viên Báo giá","13 tỉnh, từ 2 tấn")
-  +'<div class="walker w1"><div class="lb">Messenger giao khách</div><div class="head"></div><div class="body" style="background:#1877f2;color:#1877f2"></div></div>'
-  +'<div class="walker w2"><div class="lb">AI giao chốt đơn</div><div class="head"></div><div class="body" style="background:#7c3aed;color:#7c3aed"></div></div>'
-  +'<div class="walker w3"><div class="lb">Chốt giao Zalo</div><div class="head"></div><div class="body" style="background:#dc2626;color:#dc2626"></div></div>'
-+'<div class="bubble" id="bub1" style="left:22%;top:33%">Anh quyết giá và ngoại lệ nhé</div>'
-  +'<div class="bubble" id="bub2" style="left:39%;top:24%">Em chia việc cho các phòng đây</div>'
-  +'<div class="bubble" id="bub3" style="left:68%;top:33%">AI đang tư vấn khách</div>'
-  +'<div class="paper p1"></div><div class="paper p2"></div><div class="paper p3"></div><div class="paper p4"></div>'
-  +'</div>';
+const scene='<div id="office3d"></div>';
+  window.__officeData={waiting:d.waiting_director,conversations:d.conversations,knowledge:d.knowledge,orders:d.orders,customers:d.customers,zalo:d.zalo_tasks};
   m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
   +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
   +'<div class="staff">'
@@ -522,7 +506,7 @@ const tag=(x,y,name,note)=>'<div class="nametag" style="left:'+x+'%;top:'+y+'%">
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(x.created.slice(11,19))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
-  +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>'}
+  +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>';if(window.initOffice)initOffice(window.__officeData)}
  if(tab==="hopthu"){const cs=await api("/api/conversations");
   m.innerHTML=cs.map(c=>'<div class="card"><b>'+esc(c.fb_name)+'</b> <span class="tag">'+esc(c.channel)+'</span> <span class="tag">'+esc(c.stage)+'</span><div id="msgs'+c.id+'"></div><button class="ghost" onclick="loadMsgs('+c.id+')">Xem hội thoại</button></div>').join("")||"<div class=card>Chưa có hội thoại.</div>"}
  if(tab==="khach"){const cs=await api("/api/customers");
@@ -555,7 +539,125 @@ async function doneTask(id){await api("/api/tasks/"+id+"/done",{method:"POST"});
 const lines=[["Anh quyết giá và ngoại lệ nhé","Việc khó chuyển lên anh","Báo cáo cuối ngày cho anh"],["Em chia việc cho các phòng đây","Soát khóa cứng trước khi chốt","Khách nóng em báo anh ngay"],["AI đang tư vấn khách","Hỏi tỉnh trước, báo giá sau","Đủ thông tin là chốt đơn"]];
 let li=0;setInterval(()=>{li=(li+1)%3;["bub1","bub2","bub3"].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=lines[i][li]})},3500);
 render();
-</script></body></html>`;
+</script><script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script><script type="module">import * as THREE from "three";
+window.initOffice = function (data) {
+  const box = document.getElementById("office3d");
+  if (!box || box.dataset.on) return; box.dataset.on = "1";
+  const W = box.clientWidth, H = Math.max(320, W * 0.58);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeaf4ee);
+  const cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
+  cam.position.set(11, 11, 13); cam.lookAt(0, 0.6, 0);
+  const ren = new THREE.WebGLRenderer({ antialias: true });
+  ren.setSize(W, H); ren.shadowMap.enabled = true; box.appendChild(ren.domElement);
+  scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  sun.position.set(6, 12, 4); sun.castShadow = true; scene.add(sun);
+  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 });
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(15, 0.25, 10.5), mat(0xc99a63));
+  floor.receiveShadow = true; scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(15, 4.6, 0.18),
+    new THREE.MeshStandardMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.45 }));
+  wall.position.set(0, 2.3, -5.2); scene.add(wall);
+  function desk(x, z, ry = 0) {
+    const g = new THREE.Group();
+    const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.95), mat(0x9a6a3f));
+    top.position.y = 0.82; top.castShadow = true; g.add(top);
+    for (const [lx, lz] of [[-0.85, -0.38], [0.85, -0.38], [-0.85, 0.38], [0.85, 0.38]]) {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.09), mat(0x475569));
+      leg.position.set(lx, 0.41, lz); g.add(leg);
+    }
+    const mon = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.6, 0.06), mat(0x123524));
+    mon.position.set(0, 1.28, -0.28); g.add(mon);
+    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.85, 0.5),
+      new THREE.MeshBasicMaterial({ color: 0x7dd3fc }));
+    scr.position.set(0, 1.28, -0.245); g.add(scr);
+    const chair = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.1, 0.58), mat(0x334155));
+    chair.position.set(0, 0.5, 0.78); g.add(chair);
+    const back = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.1), mat(0x334155));
+    back.position.set(0, 0.95, 1.05); g.add(back);
+    g.position.set(x, 0.12, z); g.rotation.y = ry; scene.add(g); return g;
+  }
+  function person(color, skin = 0xf2c49b) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.27, 0.5, 4, 12), mat(color));
+    body.position.y = 1.02; body.castShadow = true; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 20, 16), mat(skin));
+    head.position.y = 1.72; head.castShadow = true; g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 12, 0, Math.PI * 2, 0, 1.25), mat(0x2b2118));
+    hair.position.y = 1.76; g.add(hair);
+    const limbs = {};
+    for (const side of [-1, 1]) {
+      const arm = new THREE.Group(); arm.position.set(0.32 * side, 1.32, 0);
+      const a = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.42, 3, 8), mat(color));
+      a.position.y = -0.3; arm.add(a); g.add(arm); limbs[side < 0 ? "al" : "ar"] = arm;
+      const leg = new THREE.Group(); leg.position.set(0.15 * side, 0.68, 0);
+      const l = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.42, 3, 8), mat(0x334155));
+      l.position.y = -0.32; leg.add(l); g.add(leg); limbs[side < 0 ? "ll" : "lr"] = leg;
+    }
+    g.userData = limbs; scene.add(g); return g;
+  }
+  const labels = [];
+  function label(obj, text, note) {
+    const el = document.createElement("div"); el.className = "nametag";
+    el.innerHTML = text + "<small>" + note + "</small>"; box.appendChild(el);
+    labels.push({ obj, el });
+  }
+  const staff = [
+    ["Giám đốc Hoàng Đức Cẩm", data.waiting + " việc chờ quyết", -4.6, -3.2, 0x14532d],
+    ["Trợ lý điều hành (em)", "quét hộp thư 15 giây", -1.2, -3.4, 0xd97706],
+    ["Nhân viên Messenger", data.conversations + " hội thoại", 2.4, -3.4, 0x1877f2],
+    ["Nhân viên AI Tư vấn", data.knowledge + " câu trong kho", 5.6, -2.6, 0x7c3aed],
+    ["Nhân viên Báo giá", "13 tỉnh, từ 2 tấn", -4.4, 0.6, 0xea580c],
+    ["Nhân viên Chốt đơn", data.orders + " đơn đã chốt", -0.8, 0.8, 0xdc2626],
+    ["Nhân viên Kho dữ liệu", data.customers + " khách", 2.8, 0.8, 0x0891b2],
+    ["Nhân viên Zalo", data.zalo + " việc chờ", 5.8, 1.2, 0x0068ff],
+  ];
+  const seated = staff.map(([name, note, x, z, c], i) => {
+    desk(x, z); const p = person(c); p.position.set(x, 0.12, z + 0.82);
+    p.rotation.y = Math.PI; label(p, name, note); return p;
+  });
+  const routes = [
+    { c: 0x1877f2, name: "Messenger giao khách", pts: [[2.4, -1.6], [0.6, -1.4], [-1.2, -1.6]] },
+    { c: 0x7c3aed, name: "AI giao chốt đơn", pts: [[5.6, -0.8], [2.5, 0.2], [-0.8, 2.4]] },
+    { c: 0xdc2626, name: "Chốt giao Zalo", pts: [[-0.8, 2.6], [2.6, 3.0], [5.8, 2.8]] },
+  ];
+  const walkers = routes.map((r, i) => {
+    const p = person(r.c); label(p, r.name, "đang bàn giao");
+    const paper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.03, 0.3), mat(0xffffff));
+    paper.position.set(0, 1.05, 0.42); p.add(paper);
+    return { p, pts: r.pts, t: i * 0.33 };
+  });
+  const clock = new THREE.Clock();
+  function tick() {
+    requestAnimationFrame(tick);
+    const t = clock.getElapsedTime();
+    seated.forEach((p, i) => {
+      p.position.y = 0.12 + Math.sin(t * 2 + i) * 0.02;
+      p.userData.al.rotation.x = -1.05 + Math.sin(t * 7 + i) * 0.18;
+      p.userData.ar.rotation.x = -1.05 + Math.cos(t * 7 + i) * 0.18;
+      p.userData.ll.rotation.x = -1.35; p.userData.lr.rotation.x = -1.35;
+    });
+    walkers.forEach((w) => {
+      w.t = (t / 9 + w.t * 0 + (w.pts[0][0] > 5 ? 0.33 : w.pts[0][0] < 0 ? 0.66 : 0)) % 1;
+      const seg = w.t < 0.5 ? [w.pts[0], w.pts[2], w.t * 2] : [w.pts[2], w.pts[0], (w.t - 0.5) * 2];
+      const [a, b, k] = seg, e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const x = a[0] + (b[0] - a[0]) * e, z = a[1] + (b[1] - a[1]) * e;
+      w.p.position.set(x, 0.12 + Math.abs(Math.sin(t * 8)) * 0.05, z);
+      w.p.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      const sw = Math.sin(t * 8) * 0.65;
+      w.p.userData.ll.rotation.x = sw; w.p.userData.lr.rotation.x = -sw;
+      w.p.userData.al.rotation.x = -0.9; w.p.userData.ar.rotation.x = -0.9;
+    });
+    labels.forEach(({ obj, el }) => {
+      const v = new THREE.Vector3(); obj.getWorldPosition(v); v.y += 2.25; v.project(cam);
+      el.style.left = ((v.x * 0.5 + 0.5) * W) + "px";
+      el.style.top = ((-v.y * 0.5 + 0.5) * H) + "px";
+    });
+    ren.render(scene, cam);
+  }
+  tick();
+};
+if(window.__officeData)initOffice(window.__officeData);</script></body></html>`;
 
 const LOGIN = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
