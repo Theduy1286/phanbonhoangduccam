@@ -554,11 +554,7 @@ const scene='<div id="office3d"></div>';
   +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao")
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho")
   +'</div>'
-  +'<div class="card"><b>Cho khách nhắn tin — xem văn phòng chạy việc</b><p>'
-  +'<button class="simbtn" onclick="runSim(0)">Khách Messenger mới</button>'
-  +'<button class="simbtn alt" onclick="runSim(1)">Khách mặc cả xin giảm giá</button>'
-  +'<button class="simbtn alt" onclick="runSim(2)">Khách cũ nhắn Zalo mua lại</button></p>'
-  +'<div id="simlog"></div><div id="simprofile"></div></div>'
+  +'<div class="card"><b>Văn phòng đang chạy việc thật</b><p><small>Khách nhắn tới Page là các bộ phận tự chạy việc và giao việc cho nhau, anh không cần bấm gì.</small></p><div id="simlog"></div><div id="simprofile"></div></div>'
 +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
