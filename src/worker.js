@@ -268,9 +268,30 @@ async function selfEvaluate(env) {
       actions.push("tạo việc nhắc khách " + c.fb_name);
     }
   }
+  // Remarketing: khách đã hỏi chưa chốt + khách cũ trong kho
+  const rmTargets = convs.filter(c =>
+    ["cho_tinh", "cho_so_tan", "cho_thong_tin"].includes(c.stage));
+  let rmCreated = 0;
+  for (const c of rmTargets.slice(0, 30)) {
+    const exists = await first(env,
+      "SELECT id FROM tasks WHERE customer_id=? AND kind='remarketing' AND status='cho'", c.customer_id);
+    if (!exists) {
+      await run(env,
+        "INSERT INTO tasks(customer_id,kind,title,payload,status,created) VALUES(?,?,?,?,?,?)",
+        c.customer_id, "remarketing",
+        "Remarketing khách " + c.fb_name,
+        "Nhắn lại hỏi khách còn băn khoăn giá, chất lượng hay thời gian giao; báo giá đúng tỉnh, đúng bậc; không nhắn dồn, không hứa giảm giá ngoài bảng",
+        "cho", now());
+      rmCreated++;
+    }
+  }
+  const rmWaiting = (await first(env,
+    "SELECT COUNT(*) n FROM tasks WHERE kind='remarketing' AND status='cho'"))?.n ?? 0;
+  await audit(env, "remarketing", "tao_viec",
+    `Remarketing tạo ${rmCreated} việc nhắn lại khách chưa chốt, đang chờ ${rmWaiting} việc`);
   await audit(env, "tro_ly_dieu_hanh", "tu_danh_gia",
     `tự đánh giá: Messenger ${scores.messenger}, AI Tư vấn ${scores.ai_tu_van}, Chốt đơn ${scores.chot_don}; yếu nhất ${weakest[0]}; hành động nâng cấp: ${actions.length} việc nhắc khách kẹt phễu`);
-  return { scores, weakest: weakest[0], actions: actions.length,
+  return { scores, weakest: weakest[0], actions: actions.length, remarketing: { created: rmCreated, waiting: rmWaiting },
     funnel: { total: convs.length, knownProv, knownTons, orders } };
 }
 
@@ -599,7 +620,7 @@ const scene='<div id="office3d"></div>';
   +emp("Za","#0d9488","Nhân viên Zalo","Tiếp tin Zalo, kết bạn, cảm ơn, đổi tên gợi nhớ",d.zalo_tasks+" việc Zalo đang chờ",d.zalo_tasks?55:85,d.zalo_tasks?"Còn việc Zalo chờ xử lý":"Không tồn việc Zalo")
   +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao",d.orders?85:50,d.orders?"Bàn giao đủ đơn":"Chưa có đơn bàn giao")
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho",65,"Theo dõi hẹn giao và khách cũ")
-  +emp("RM","#7c3aed","Nhân viên Remarketing","Nhắn lại khách cũ, khách đã hỏi chưa chốt theo mùa vụ",d.customers+" khách trong kho để chăm lại",60,"Khách cũ mua lại rẻ hơn kéo khách mới bằng quảng cáo")
+  +emp("RM","#7c3aed","Nhân viên Remarketing","Nhắn lại khách cũ, khách đã hỏi chưa chốt theo mùa vụ",d.customers+" khách trong kho, "+ts.filter(t=>t.kind==="remarketing").length+" việc nhắn lại đang chờ",ts.filter(t=>t.kind==="remarketing").length?55:70,"Chấm theo khách trả lời lại và đơn mua lại")
   +'</div>'
   +'<div class="card"><b>Văn phòng đang chạy việc thật</b><p><small>Khách nhắn tới Page là các bộ phận tự chạy việc và giao việc cho nhau, anh không cần bấm gì.</small></p><div id="simlog"></div><div id="simprofile"></div></div>'
 +'<div class="card"><b>Tự đánh giá & nâng cấp nhân viên</b><p><small>Em tự chấm điểm theo phễu, tìm nhân viên yếu nhất và tự tạo việc nâng cấp, anh chỉ nhìn kết quả.</small></p><div id="evalout">Đang tự đánh giá…</div></div>'
