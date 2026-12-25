@@ -391,6 +391,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .emp b{display:block}.emp .st{font-size:12px;color:#1b7a43;font-weight:700}
 .emp .big{font-size:24px;font-weight:800;color:#14532d}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
+.scene{perspective:900px;background:linear-gradient(#dff3e4,#fff9ec);border-radius:16px;padding:18px 8px 8px;margin-bottom:12px;overflow:hidden}
+.floor{position:relative;height:330px;transform:rotateX(52deg) rotateZ(-38deg);transform-style:preserve-3d;background:repeating-linear-gradient(0deg,#e8f5e9 0 39px,#cfe8d4 40px),repeating-linear-gradient(90deg,#e8f5e9 0 39px,#cfe8d4 40px);border:3px solid #9ccc9f;border-radius:12px;margin:0 40px}
+.desk{position:absolute;width:86px;height:52px;background:#b07d4f;border-radius:6px;box-shadow:8px 10px 0 #8a5a33;transform:translateZ(14px)}
+.desk:before{content:"";position:absolute;left:24px;top:8px;width:38px;height:24px;background:#123524;border:3px solid #334155;border-radius:3px}
+.person{position:absolute;width:30px;text-align:center;transform:rotateZ(38deg) rotateX(-52deg);animation:bob 1.6s ease-in-out infinite}
+.person .head{width:22px;height:22px;border-radius:50%;background:#f2c49b;margin:auto;border:2px solid #fff}
+.person .body{width:28px;height:34px;border-radius:12px 12px 5px 5px;margin:-2px auto 0}
+.person .lb{font-size:11px;font-weight:800;background:#fff;border-radius:999px;padding:1px 6px;white-space:nowrap;box-shadow:0 1px 4px #0002}
+@keyframes bob{0%,100%{margin-top:0}50%{margin-top:-6px}}
 pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
@@ -405,7 +414,18 @@ function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
   const emp=(name,role,big,note)=>'<div class="emp"><span class="st"><span class="dot"></span>Đang làm việc</span><b>'+name+'</b><small>'+role+'</small><div class="big">'+big+'</div><small>'+note+'</small></div>';
-  m.innerHTML='<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
+const desk=(x,y,name,color,badge)=>'<div class="desk" style="left:'+x+'%;top:'+y+'%"></div><div class="person" style="left:calc('+x+'% + 28px);top:calc('+y+'% - 34px)"><div class="lb">'+name+' '+badge+'</div><div class="head"></div><div class="body" style="background:'+color+'"></div></div>';
+  const scene='<div class="scene"><b>Văn phòng điều hành 3D — đang làm việc thật</b><div class="floor">'
+  +desk(38,4,"Giám đốc","#14532d",d.waiting_director+" chờ quyết")
+  +desk(38,34,"Trợ lý em","#f2c94c","quét 15s")
+  +desk(4,62,"Messenger","#1877f2",d.conversations)
+  +desk(27,70,"AI Tư vấn","#7c3aed",d.knowledge+" câu")
+  +desk(50,70,"Báo giá","#d97706","13 tỉnh")
+  +desk(72,62,"Chốt đơn","#dc2626",d.orders)
+  +desk(14,86,"Kho dữ liệu","#0891b2",d.customers)
+  +desk(60,86,"Zalo","#0068ff",d.zalo_tasks+" việc")
+  +'</div></div>';
+    m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
   +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
   +'<div class="staff">'
   +emp("Nhân viên Messenger","Nhận tin khách từ Page",d.conversations,"cuộc trò chuyện")
