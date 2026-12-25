@@ -234,7 +234,7 @@ async function handleMessengerEvent(env, payload) {
 
 // ---------- quét hộp thư Page bằng mã truy cập Page ----------
 // Webhook quyền tiêu chuẩn không gửi tin khách thật về; phần mềm tự quét
-// hộp thư Page mỗi 2 phút (cron) bằng chính mã truy cập Page của mình,
+// hộp thư Page mỗi 15 giây (cron 1 phút chạy 4 vòng) bằng mã truy cập Page,
 // chống trùng bằng mã tin nhắn. Chỉ xử lý tin từ mốc quét đầu tiên trở đi.
 async function pollPageInbox(env) {
   if (!env.PAGE_ACCESS_TOKEN || !env.PAGE_ID) return { skipped: true };
@@ -490,7 +490,13 @@ function authorized(env, request) {
 // ---------- định tuyến ----------
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.all([checkReminders(env), pollPageInbox(env)]));
+    ctx.waitUntil((async () => {
+      // Lịch Cloudflare tối thiểu 1 phút; trong mỗi phút quét 4 lần cách 15 giây.
+      for (let i = 0; i < 4; i++) {
+        await Promise.all([checkReminders(env), pollPageInbox(env)]);
+        if (i < 3) await new Promise((r) => setTimeout(r, 15000));
+      }
+    })());
   },
   async fetch(request, env) {
     const url = new URL(request.url);
