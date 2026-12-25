@@ -544,7 +544,7 @@ const scene='<div id="office3d"></div>';
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
   +'<div class="staff">'
-  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page",d.ads?d.ads.campaigns.map(c=>c.name+" $"+c.daily_budget+"/ngày, đã chi hôm nay $"+c.spent_today).join(" · "):"Chưa đọc được chiến dịch")
+  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page",d.ads?d.ads.campaigns.map(c=>c.name+": chi $"+c.spent_today+"/"+c.daily_budget+" · "+(c.mess||0)+" mess · $"+(c.cost_per_mess||"-")+"/mess · "+(c.comments||0)+" bình luận · CTR "+(c.ctr||"-")).join(" | ")+" (cập nhật "+fmtTime(d.ads.checked_at)+")":"Chưa đọc được chiến dịch")
   +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện")
   +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24")
   +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn")
