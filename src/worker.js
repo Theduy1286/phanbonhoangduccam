@@ -486,6 +486,7 @@ const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách 
 let tab="tongquan";
 const $=s=>document.querySelector(s);
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.href="/login";throw new Error("chưa đăng nhập")}return r.json()}
+function fmtTime(iso){try{return new Date(iso).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour12:false})}catch(e){return iso}}
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\\''+k+'\\';render()">'+v+'</button>').join("")}
 async function render(){nav();const m=$("#main");
@@ -503,7 +504,7 @@ const scene='<div id="office3d"></div>';
   +emp("Nhân viên Kho dữ liệu","Hồ sơ khách, xuất CSV",d.customers,"khách hàng")
   +emp("Nhân viên Zalo","Nhóm Đơn hàng, kết bạn, cảm ơn",d.zalo_tasks,"việc Zalo đang chờ")
   +'</div>'
-  +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(x.created.slice(11,19))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
+  +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
   +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>';if(window.initOffice)initOffice(window.__officeData)}
