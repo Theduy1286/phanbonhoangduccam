@@ -461,7 +461,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .office img{width:100%;display:block}
 .nametag{position:absolute;transform:translate(-50%,-100%);background:#14532de8;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 2px 6px #0004}
 .nametag small{display:block;font-weight:600;color:#fde68a;font-size:10px;text-align:center}
-@media(max-width:640px){.nametag{font-size:9px;padding:2px 6px}.nametag small{font-size:8px}.staff{grid-template-columns:1fr 1fr}main{padding:10px}.walker .lb{font-size:8px}}
+@media(max-width:640px){.nametag{font-size:11px;padding:3px 7px}.nametag small{font-size:9px}.staff{grid-template-columns:1fr 1fr}main{padding:6px}.walker .lb{font-size:9px}header{padding:10px 12px}}
 .bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2px solid #1b7a43;color:#14532d;font-size:12px;font-weight:700;border-radius:12px;padding:5px 9px;white-space:nowrap;box-shadow:0 3px 8px #0003;z-index:6;animation:pop 3s ease-in-out infinite}
 .bubble:after{content:"";position:absolute;left:50%;bottom:-8px;border:4px solid transparent;border-top-color:#1b7a43}
 @keyframes pop{0%,100%{margin-top:0}50%{margin-top:-5px}}
@@ -543,10 +543,10 @@ render();
 window.initOffice = function (data) {
   const box = document.getElementById("office3d");
   if (!box || box.dataset.on) return; box.dataset.on = "1";
-  const W = box.clientWidth, H = Math.max(320, W * 0.58);
+  const W = box.clientWidth, mobile = W < 640, H = mobile ? Math.max(520, W * 1.25) : Math.max(320, W * 0.58);
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeaf4ee);
-  const cam = new THREE.PerspectiveCamera(42, W / H, 0.1, 100);
-  cam.position.set(11, 11, 13); cam.lookAt(0, 0.6, 0);
+  const cam = new THREE.PerspectiveCamera(mobile ? 58 : 42, W / H, 0.1, 100);
+  cam.position.set(mobile ? 8.5 : 11, mobile ? 9.5 : 11, mobile ? 10.5 : 13); cam.lookAt(0, 0.6, 0);
   const ren = new THREE.WebGLRenderer({ antialias: true });
   ren.setSize(W, H); ren.shadowMap.enabled = true; box.appendChild(ren.domElement);
   scene.add(new THREE.AmbientLight(0xffffff, 0.85));
