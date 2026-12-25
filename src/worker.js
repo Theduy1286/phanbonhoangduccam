@@ -541,23 +541,29 @@ const scene='<div id="office3d"></div>';
   window.__officeData={waiting:d.waiting_director,conversations:d.conversations,knowledge:d.knowledge,orders:d.orders,customers:d.customers,zalo:d.zalo_tasks};
   const qcScore=d.ads?Math.max(20,Math.min(95,Math.round(110-(parseFloat(d.ads.campaigns[0].cost_per_mess||1)*35)))):30;
   const aiWarn=ts.filter(t=>t.kind==="canh_bao").length;
+  const st={};cs.forEach(c=>st[c.stage]=(st[c.stage]||0)+1);
+  const total=Math.max(1,cs.length);
+  const knownProv=cs.filter(c=>c.province).length;
+  const knownTons=cs.filter(c=>c.tons).length;
+  const pct=n=>Math.round(n/total*100);
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Có việc chờ anh quyết':'Chờ việc cần duyệt')+'</small></div>'
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
   +'<div class="staff">'
   +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page",d.ads?d.ads.campaigns.map(c=>c.name+": chi $"+c.spent_today+"/"+c.daily_budget+" · "+(c.mess||0)+" mess · $"+(c.cost_per_mess||"-")+"/mess · "+(c.comments||0)+" bình luận · CTR "+(c.ctr||"-")).join(" | ")+" (cập nhật "+fmtTime(d.ads.checked_at)+")":"Chưa đọc được chiến dịch",qcScore,"Giá mỗi mess càng thấp điểm càng cao")
-  +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện",85,"Tiếp tin đều, không để khách chờ lâu")
-  +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24",Math.max(30,90-aiWarn*12),aiWarn?("Có "+aiWarn+" cảnh báo trả lời sai lệch cần sửa"):"Chưa có cảnh báo sai lệch")
-  +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn",90,"Giữ đúng bảng giá và khóa cứng")
-  +emp("CĐ","#166534","Nhân viên Chốt đơn","Thu thông tin, tóm tắt, lên ĐƠN CHỐT",d.orders+" đơn đã chốt",d.orders?85:45,d.orders?"Có đơn chốt thật":"Chưa có đơn chốt trong phần mềm")
+  +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện",pct(knownProv)+35,"Khách để lại tỉnh "+knownProv+"/"+cs.length+" — quảng cáo tốt thì Mes mới nhiều tin")
+  +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24",Math.max(25,pct(knownTons)+30-aiWarn*10),"Khách nói số tấn "+knownTons+"/"+cs.length+(aiWarn?(", "+aiWarn+" cảnh báo sai lệch"):"")+" — tư vấn kém thì Chốt đơn hết việc")
+  +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn",Math.max(30,90-aiWarn*15),"Báo giá đúng tỉnh, đúng bậc; sai là trừ điểm")
+  +emp("CĐ","#166534","Nhân viên Chốt đơn","Thu thông tin, tóm tắt, lên ĐƠN CHỐT",d.orders+" đơn đã chốt",d.orders?85:35,"Đơn chốt "+d.orders+" từ "+knownTons+" khách đã nói số tấn")
   +emp("DL","#475569","Kho dữ liệu & Sheet","Lưu toàn bộ dữ liệu khách, xuất ra được",d.customers+" khách hàng",80,"Hồ sơ lưu đầy đủ, xuất được")
   +emp("Za","#0d9488","Nhân viên Zalo","Tiếp tin Zalo, kết bạn, cảm ơn, đổi tên gợi nhớ",d.zalo_tasks+" việc Zalo đang chờ",d.zalo_tasks?55:85,d.zalo_tasks?"Còn việc Zalo chờ xử lý":"Không tồn việc Zalo")
   +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao",d.orders?85:50,d.orders?"Bàn giao đủ đơn":"Chưa có đơn bàn giao")
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho",65,"Theo dõi hẹn giao và khách cũ")
   +'</div>'
   +'<div class="card"><b>Văn phòng đang chạy việc thật</b><p><small>Khách nhắn tới Page là các bộ phận tự chạy việc và giao việc cho nhau, anh không cần bấm gì.</small></p><div id="simlog"></div><div id="simprofile"></div></div>'
-+'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
++'<div class="card"><b>Phễu công việc giữa các nhân viên</b><p>Quảng cáo kéo mess → Messenger tiếp tin → AI Tư vấn hỏi tỉnh, báo giá → khách nói số tấn → Chốt đơn có việc → Zalo nhận bàn giao. Nhân viên trước làm kém là nhân viên sau hết việc.</p><p>Tổng khách '+cs.length+' · đã biết tỉnh '+knownProv+' · đã nói số tấn '+knownTons+' · đơn chốt '+d.orders+'</p></div>'
+  +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
