@@ -517,6 +517,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .emp .ava{width:46px;height:46px;font-size:16px}
 .emp .mon{position:absolute;right:14px;top:16px;font-size:22px}
 .pill{display:inline-block;background:#eef2ee;border-radius:999px;padding:4px 12px;font-size:13px;color:#475569;margin:10px 0 6px}
+.emp.on{outline:3px solid #16a34a;box-shadow:0 8px 24px #16a34a44;transform:translateY(-3px);transition:.3s}
+.emp .say{display:none;background:#14532d;color:#fff;border-radius:12px;padding:7px 10px;margin-top:9px;font-size:13px}
+.emp.on .say{display:block}
+.simbtn{background:#14532d;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;margin:4px;cursor:pointer}
+.simbtn.alt{background:#fff;color:#14532d;border:2px solid #14532d}
 pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
@@ -531,7 +536,7 @@ function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt
 function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\\''+k+'\\';render()">'+v+'</button>').join("")}
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
-  const emp=(ini,color,name,role,status)=>'<div class="emp"><span class="mon">🖥️</span><span class="ava" style="background:'+color+'">'+ini+'</span><b>'+name+'</b><br><small>'+role+'</small><br><span class="pill">● Đang làm việc</span><br><small>'+status+'</small></div>';
+  let empIdx=0;const emp=(ini,color,name,role,status)=>'<div class="emp" id="emp'+(empIdx++)+'"><span class="mon">🖥️</span><span class="ava" style="background:'+color+'">'+ini+'</span><b>'+name+'</b><br><small>'+role+'</small><br><span class="pill">● Đang làm việc</span><br><small>'+status+'</small></div>';
 const scene='<div id="office3d"></div>';
   window.__officeData={waiting:d.waiting_director,conversations:d.conversations,knowledge:d.knowledge,orders:d.orders,customers:d.customers,zalo:d.zalo_tasks};
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Có việc chờ anh quyết':'Chờ việc cần duyệt')+'</small></div>'
@@ -549,7 +554,12 @@ const scene='<div id="office3d"></div>';
   +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao")
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho")
   +'</div>'
-  +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
+  +'<div class="card"><b>Cho khách nhắn tin — xem văn phòng chạy việc</b><p>'
+  +'<button class="simbtn" onclick="runSim(0)">Khách Messenger mới</button>'
+  +'<button class="simbtn alt" onclick="runSim(1)">Khách mặc cả xin giảm giá</button>'
+  +'<button class="simbtn alt" onclick="runSim(2)">Khách cũ nhắn Zalo mua lại</button></p>'
+  +'<div id="simlog"></div><div id="simprofile"></div></div>'
++'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
   +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
@@ -585,6 +595,26 @@ async function approve(id){await api("/api/knowledge/"+id+"/approve",{method:"PO
 async function doneTask(id){await api("/api/tasks/"+id+"/done",{method:"POST"});render()}
 const lines=[["Anh quyết giá và ngoại lệ nhé","Việc khó chuyển lên anh","Báo cáo cuối ngày cho anh"],["Em chia việc cho các phòng đây","Soát khóa cứng trước khi chốt","Khách nóng em báo anh ngay"],["AI đang tư vấn khách","Hỏi tỉnh trước, báo giá sau","Đủ thông tin là chốt đơn"]];
 let li=0;setInterval(()=>{li=(li+1)%3;["bub1","bub2","bub3"].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=lines[i][li]})},3500);
+
+const simFlows=[
+ [["emp1","Có khách mới nhắn Page, em tiếp nhận hồ sơ"],["emp2","Em chào khách, hỏi tỉnh trước khi báo giá"],["emp3","Khách ở Lâm Đồng, em báo giá các bậc đúng tỉnh"],["emp4","Khách lấy 5 tấn, em tóm tắt chờ xác nhận"],["emp5","Đã chốt, em lưu hồ sơ khách và đơn"],["emp7","Em gửi ĐƠN CHỐT vào nhóm Zalo Đơn hàng"],["emp6","Em kết bạn Zalo, cảm ơn khách"],["emp8","Em theo dõi hẹn giao và mua lại"]],
+ [["emp1","Khách xin giảm giá, em chuyển hồ sơ lên"],["emp2","Giảm giá là việc của Giám đốc, em trình anh"],["emp3","Em giữ đúng bảng giá, không tự bớt"],["emp4","Chờ anh quyết: giữ giá tặng 3 bao hay giảm riêng"]],
+ [["emp6","Khách cũ nhắn Zalo mua lại"],["emp2","Em nhận diện khách cũ, chia việc"],["emp3","Em báo giá đúng tỉnh như lần trước"],["emp4","Khách xác nhận, em lên đơn mới"],["emp7","ĐƠN CHỐT đã vào nhóm Zalo"]]];
+async function runSim(n){
+ const log=document.getElementById("simlog"),prof=document.getElementById("simprofile");
+ log.innerHTML="";prof.innerHTML="";
+ document.querySelectorAll(".emp").forEach(e=>e.classList.remove("on"));
+ for(const [id,msg] of simFlows[n]){
+  document.querySelectorAll(".emp").forEach(e=>e.classList.remove("on"));
+  const el=document.getElementById(id);
+  if(el){el.classList.add("on");let say=el.querySelector(".say");
+   if(!say){say=document.createElement("div");say.className="say";el.appendChild(say)}
+   say.textContent=msg;el.scrollIntoView({behavior:"smooth",block:"center"})}
+  log.innerHTML+="<p>↪ "+msg+"</p>";
+  await new Promise(r=>setTimeout(r,1600));
+ }
+ prof.innerHTML="<p><b>Hồ sơ khách:</b> Lâm Đồng · 5 tấn · 2.000.000đ/tấn · tổng 10.000.000đ · giao 167 bao · kiểm hàng rồi trả tiền</p>";
+}
 render();
 </script><script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script><script type="module">import * as THREE from "three";
 window.initOffice = function (data) {
