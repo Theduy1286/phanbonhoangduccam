@@ -501,14 +501,14 @@ const UI = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Trung tâm điều hành đơn hàng Hoàng Đức Cẩm</title>
 <style>
-body{font-family:system-ui,sans-serif;margin:0;background:#fff9ec;color:#1f2937}
-header{background:#14532d;color:#fff;padding:14px 16px}header b{font-size:19px}
+body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:linear-gradient(180deg,#fef9e7,#eef7ee);color:#1f2937;font-size:16px;line-height:1.5}
+header{background:linear-gradient(135deg,#14532d,#1b7a43);color:#fff;padding:16px;box-shadow:0 4px 14px rgba(20,83,45,.25)}header b{font-size:19px}
 header small{display:block;color:#fde68a;margin-top:2px}
 nav{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#e7f4ea}
 nav button{border:1px solid #bfe3cc;background:#fff;border-radius:999px;padding:8px 13px;white-space:nowrap}
 nav button.on{background:#1b7a43;color:#fff}
 main{padding:14px;max-width:980px;margin:auto}
-.card{background:#fff;border:1px solid #e5ddc8;border-radius:14px;padding:14px;margin:0 0 12px}
+.card{background:#fff;border:1px solid #e7dfc9;border-radius:18px;padding:16px;margin:0 0 14px;box-shadow:0 4px 18px rgba(20,83,45,.08)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
 .num{font-size:28px;font-weight:800;color:#14532d}
 input,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:9px;margin:5px 0;box-sizing:border-box}
@@ -523,7 +523,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .assist{background:#fff7d6;border:2px solid #f2c94c;border-radius:16px;padding:13px;text-align:center;margin-bottom:12px}
 .arrow{text-align:center;color:#1b7a43;font-size:20px;line-height:1;margin:2px 0}
 .staff{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
-.emp{background:#fff;border:1px solid #e5ddc8;border-radius:14px;padding:12px}
+.emp{background:#fff;border:1px solid #e7dfc9;border-radius:18px;padding:14px;box-shadow:0 4px 14px rgba(20,83,45,.07)}
 .emp b{display:block}.emp .st{font-size:12px;color:#1b7a43;font-weight:700}
 .emp .big{font-size:24px;font-weight:800;color:#14532d}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
