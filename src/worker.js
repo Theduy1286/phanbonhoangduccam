@@ -462,6 +462,21 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .nametag{position:absolute;transform:translate(-50%,-100%);background:#14532de8;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 2px 6px #0004}
 .nametag small{display:block;font-weight:600;color:#fde68a;font-size:10px;text-align:center}
 @media(max-width:640px){.nametag{font-size:9px;padding:2px 6px}.nametag small{font-size:8px}.staff{grid-template-columns:1fr 1fr}main{padding:10px}.walker .lb{font-size:8px}}
+.bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;border:2px solid #1b7a43;color:#14532d;font-size:12px;font-weight:700;border-radius:12px;padding:5px 9px;white-space:nowrap;box-shadow:0 3px 8px #0003;z-index:6;animation:pop 3s ease-in-out infinite}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-8px;border:4px solid transparent;border-top-color:#1b7a43}
+@keyframes pop{0%,100%{margin-top:0}50%{margin-top:-5px}}
+.paper{position:absolute;width:22px;height:16px;background:#fff;border:1px solid #cbd5e1;border-radius:2px;box-shadow:0 2px 5px #0003;z-index:4;animation-timing-function:ease-in-out;animation-iteration-count:infinite}
+.paper:before{content:"";position:absolute;left:3px;right:3px;top:4px;height:2px;background:#94a3b8;box-shadow:0 4px 0 #cbd5e1,0 8px 0 #cbd5e1}
+.p1{animation-name:fly1;animation-duration:6s}.p2{animation-name:fly2;animation-duration:7s;animation-delay:1s}.p3{animation-name:fly3;animation-duration:6.5s;animation-delay:2s}.p4{animation-name:fly4;animation-duration:8s;animation-delay:.5s}
+@keyframes fly1{0%,15%{left:54%;top:34%;opacity:0}25%{opacity:1}55%,70%{left:40%;top:36%;opacity:1}85%,100%{left:40%;top:36%;opacity:0}}
+@keyframes fly2{0%,15%{left:40%;top:36%;opacity:0}25%{opacity:1}55%,70%{left:67%;top:44%;opacity:1}85%,100%{left:67%;top:44%;opacity:0}}
+@keyframes fly3{0%,15%{left:67%;top:44%;opacity:0}25%{opacity:1}55%,70%{left:57%;top:58%;opacity:1}85%,100%{left:57%;top:58%;opacity:0}}
+@keyframes fly4{0%,15%{left:57%;top:58%;opacity:0}25%{opacity:1}55%,70%{left:83%;top:52%;opacity:1}85%,100%{left:83%;top:52%;opacity:0}}
+.walker .body{position:relative;background:linear-gradient(180deg,#ffffff55,transparent),currentColor}
+.walker .body:before,.walker .body:after{content:"";position:absolute;top:14px;width:7px;height:24px;border-radius:6px;background:inherit;animation:swing .5s ease-in-out infinite alternate}
+.walker .body:before{left:-8px;transform-origin:top}.walker .body:after{right:-8px;transform-origin:top;animation-delay:.25s}
+@keyframes swing{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
+@media(max-width:640px){.bubble{font-size:9px;padding:3px 6px}}
 pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
@@ -486,9 +501,13 @@ const tag=(x,y,name,note)=>'<div class="nametag" style="left:'+x+'%;top:'+y+'%">
   +tag(57,56,"Nhân viên Chốt đơn",d.orders+" đơn đã chốt")
   +tag(37,66,"Nhân viên Kho dữ liệu",d.customers+" khách")
   +tag(47,71,"Nhân viên Báo giá","13 tỉnh, từ 2 tấn")
-  +'<div class="walker w1"><div class="lb">Messenger giao khách</div><div class="head"></div><div class="body" style="background:#1877f2"></div></div>'
-  +'<div class="walker w2"><div class="lb">AI giao chốt đơn</div><div class="head"></div><div class="body" style="background:#7c3aed"></div></div>'
-  +'<div class="walker w3"><div class="lb">Chốt giao Zalo</div><div class="head"></div><div class="body" style="background:#dc2626"></div></div>'
+  +'<div class="walker w1"><div class="lb">Messenger giao khách</div><div class="head"></div><div class="body" style="background:#1877f2;color:#1877f2"></div></div>'
+  +'<div class="walker w2"><div class="lb">AI giao chốt đơn</div><div class="head"></div><div class="body" style="background:#7c3aed;color:#7c3aed"></div></div>'
+  +'<div class="walker w3"><div class="lb">Chốt giao Zalo</div><div class="head"></div><div class="body" style="background:#dc2626;color:#dc2626"></div></div>'
++'<div class="bubble" id="bub1" style="left:22%;top:33%">Anh quyết giá và ngoại lệ nhé</div>'
+  +'<div class="bubble" id="bub2" style="left:39%;top:24%">Em chia việc cho các phòng đây</div>'
+  +'<div class="bubble" id="bub3" style="left:68%;top:33%">AI đang tư vấn khách</div>'
+  +'<div class="paper p1"></div><div class="paper p2"></div><div class="paper p3"></div><div class="paper p4"></div>'
   +'</div>';
   m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
   +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
@@ -533,6 +552,8 @@ async function quote(){const r=await api("/api/quote?province="+encodeURICompone
  $("#qout").innerHTML=r.error?esc(r.error):"<p>"+esc(r.province)+" "+r.tons+" tấn: "+r.unit_price.toLocaleString("vi-VN")+"đ/tấn, tổng "+r.total.toLocaleString("vi-VN")+"đ, giao "+r.bags+" bao.</p>"}
 async function approve(id){await api("/api/knowledge/"+id+"/approve",{method:"POST"});render()}
 async function doneTask(id){await api("/api/tasks/"+id+"/done",{method:"POST"});render()}
+const lines=[["Anh quyết giá và ngoại lệ nhé","Việc khó chuyển lên anh","Báo cáo cuối ngày cho anh"],["Em chia việc cho các phòng đây","Soát khóa cứng trước khi chốt","Khách nóng em báo anh ngay"],["AI đang tư vấn khách","Hỏi tỉnh trước, báo giá sau","Đủ thông tin là chốt đơn"]];
+let li=0;setInterval(()=>{li=(li+1)%3;["bub1","bub2","bub3"].forEach((id,i)=>{const e=document.getElementById(id);if(e)e.textContent=lines[i][li]})},3500);
 render();
 </script></body></html>`;
 
