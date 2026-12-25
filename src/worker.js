@@ -499,6 +499,9 @@ function parseCsv(text) {
 // ---------- giao diện quản trị ----------
 const UI = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="/manifest.json"><meta name="theme-color" content="#14532d">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="HDC Điều Hành">
 <title>Trung tâm điều hành đơn hàng Hoàng Đức Cẩm</title>
 <style>
 body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:linear-gradient(180deg,#fef9e7,#eef7ee);color:#1f2937;font-size:16px;line-height:1.5}
