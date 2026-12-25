@@ -264,7 +264,7 @@ async function selfEvaluate(env) {
         c.stage === "cho_tinh"
           ? "Hỏi khách ở tỉnh nào để báo giá đúng, hỏi thêm khách còn băn khoăn gì"
           : "Báo giá các bậc đúng tỉnh rồi hỏi khách lấy bao nhiêu tấn, hỏi băn khoăn giá/chất lượng/giao hàng",
-        "cho", nowIso());
+        "cho", now());
       actions.push("tạo việc nhắc khách " + c.fb_name);
     }
   }
