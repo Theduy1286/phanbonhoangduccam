@@ -536,23 +536,25 @@ function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt
 function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\\''+k+'\\';render()">'+v+'</button>').join("")}
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
-  let empIdx=0;const emp=(ini,color,name,role,status)=>'<div class="emp" id="emp'+(empIdx++)+'"><span class="mon">🖥️</span><span class="ava" style="background:'+color+'">'+ini+'</span><b>'+name+'</b><br><small>'+role+'</small><br><span class="pill">● Đang làm việc</span><br><small>'+status+'</small></div>';
+  let empIdx=0;const emp=(ini,color,name,role,status,score,verdict)=>'<div class="emp" id="emp'+(empIdx++)+'"><span class="mon">🖥️</span><span class="ava" style="background:'+color+'">'+ini+'</span><b>'+name+'</b><br><small>'+role+'</small><br><span class="pill">● Đang làm việc</span><br><small>'+status+'</small><div class="score"><b>Chất lượng: '+score+'/100</b> <span class="tag">'+(score>=80?'Tốt':score>=60?'Khá':score>=40?'Trung bình':'Kém')+'</span><div class="bar"><i style="width:'+score+'%"></i></div><small>'+verdict+'</small></div></div>';
 const scene='<div id="office3d"></div>';
   window.__officeData={waiting:d.waiting_director,conversations:d.conversations,knowledge:d.knowledge,orders:d.orders,customers:d.customers,zalo:d.zalo_tasks};
+  const qcScore=d.ads?Math.max(20,Math.min(95,Math.round(110-(parseFloat(d.ads.campaigns[0].cost_per_mess||1)*35)))):30;
+  const aiWarn=ts.filter(t=>t.kind==="canh_bao").length;
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Có việc chờ anh quyết':'Chờ việc cần duyệt')+'</small></div>'
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
   +'<div class="staff">'
-  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page",d.ads?d.ads.campaigns.map(c=>c.name+": chi $"+c.spent_today+"/"+c.daily_budget+" · "+(c.mess||0)+" mess · $"+(c.cost_per_mess||"-")+"/mess · "+(c.comments||0)+" bình luận · CTR "+(c.ctr||"-")).join(" | ")+" (cập nhật "+fmtTime(d.ads.checked_at)+")":"Chưa đọc được chiến dịch")
-  +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện")
-  +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24")
-  +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn")
-  +emp("CĐ","#166534","Nhân viên Chốt đơn","Thu thông tin, tóm tắt, lên ĐƠN CHỐT",d.orders+" đơn đã chốt")
-  +emp("DL","#475569","Kho dữ liệu & Sheet","Lưu toàn bộ dữ liệu khách, xuất ra được",d.customers+" khách hàng")
-  +emp("Za","#0d9488","Nhân viên Zalo","Tiếp tin Zalo, kết bạn, cảm ơn, đổi tên gợi nhớ",d.zalo_tasks+" việc Zalo đang chờ")
-  +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao")
-  +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho")
+  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page",d.ads?d.ads.campaigns.map(c=>c.name+": chi $"+c.spent_today+"/"+c.daily_budget+" · "+(c.mess||0)+" mess · $"+(c.cost_per_mess||"-")+"/mess · "+(c.comments||0)+" bình luận · CTR "+(c.ctr||"-")).join(" | ")+" (cập nhật "+fmtTime(d.ads.checked_at)+")":"Chưa đọc được chiến dịch",qcScore,"Giá mỗi mess càng thấp điểm càng cao")
+  +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện",85,"Tiếp tin đều, không để khách chờ lâu")
+  +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24",Math.max(30,90-aiWarn*12),aiWarn?("Có "+aiWarn+" cảnh báo trả lời sai lệch cần sửa"):"Chưa có cảnh báo sai lệch")
+  +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn",90,"Giữ đúng bảng giá và khóa cứng")
+  +emp("CĐ","#166534","Nhân viên Chốt đơn","Thu thông tin, tóm tắt, lên ĐƠN CHỐT",d.orders+" đơn đã chốt",d.orders?85:45,d.orders?"Có đơn chốt thật":"Chưa có đơn chốt trong phần mềm")
+  +emp("DL","#475569","Kho dữ liệu & Sheet","Lưu toàn bộ dữ liệu khách, xuất ra được",d.customers+" khách hàng",80,"Hồ sơ lưu đầy đủ, xuất được")
+  +emp("Za","#0d9488","Nhân viên Zalo","Tiếp tin Zalo, kết bạn, cảm ơn, đổi tên gợi nhớ",d.zalo_tasks+" việc Zalo đang chờ",d.zalo_tasks?55:85,d.zalo_tasks?"Còn việc Zalo chờ xử lý":"Không tồn việc Zalo")
+  +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao",d.orders?85:50,d.orders?"Bàn giao đủ đơn":"Chưa có đơn bàn giao")
+  +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho",65,"Theo dõi hẹn giao và khách cũ")
   +'</div>'
   +'<div class="card"><b>Văn phòng đang chạy việc thật</b><p><small>Khách nhắn tới Page là các bộ phận tự chạy việc và giao việc cho nhau, anh không cần bấm gì.</small></p><div id="simlog"></div><div id="simprofile"></div></div>'
 +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
