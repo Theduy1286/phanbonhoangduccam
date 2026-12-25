@@ -119,7 +119,7 @@ function fakeDb() {
   const exec = (sql, args) => {
     const norm = sql.replace(/\s+/g, " ").trim();
     let m;
-    if ((m = norm.match(/^INSERT INTO (\w+)\(([^)]+)\) VALUES\(([^)]+)\)/i))) {
+    if ((m = norm.match(/^INSERT(?: OR IGNORE| OR REPLACE)? INTO (\w+)\(([^)]+)\) VALUES\(([^)]+)\)/i))) {
       const cols = m[2].split(",").map((c) => c.trim());
       const row = { id: ++seq };
       cols.forEach((c, i) => { row[c] = args[i] ?? null; });

@@ -55,10 +55,10 @@ async function getOrCreateConversation(env, customerId, channel, externalId) {
     customerId, channel, externalId, now(), now());
   return first(env, "SELECT * FROM conversations WHERE id=?", r.meta.last_row_id);
 }
-async function addMessage(env, convId, direction, body, source) {
+async function addMessage(env, convId, direction, body, source, externalId = null) {
   await run(env,
-    "INSERT INTO messages(conversation_id,direction,body,source,created) VALUES(?,?,?,?,?)",
-    convId, direction, body, source, now());
+    "INSERT OR IGNORE INTO messages(conversation_id,direction,body,source,created,external_id) VALUES(?,?,?,?,?,?)",
+    convId, direction, body, source, now(), externalId);
   await run(env, "UPDATE conversations SET updated=? WHERE id=?", now(), convId);
 }
 async function addTask(env, kind, title, payload = "", customerId = null, orderId = null) {
@@ -106,9 +106,9 @@ async function aiReply(env, text, ctx) {
 }
 
 // ---------- xử lý một tin khách (áp hiệu ứng của decide vào D1) ----------
-async function handleCustomerText(env, cust, conv, text, frontline) {
+async function handleCustomerText(env, cust, conv, text, frontline, externalId = null) {
   const s = await settings(env);
-  await addMessage(env, conv.id, "in", text, conv.channel);
+  await addMessage(env, conv.id, "in", text, conv.channel, externalId);
   const knowledge = await all(env, "SELECT * FROM knowledge WHERE status='da_duyet'");
   const d = decide({ customer: cust, conv, knowledge }, text, s);
 
@@ -171,15 +171,20 @@ async function handleMessengerEvent(env, payload) {
       const msg = ev.message || {};
       const text = msg.text;
       if (!text) continue;
+      if (msg.mid) {
+        const seen = await first(env,
+          "SELECT id FROM messages WHERE external_id=?", msg.mid);
+        if (seen) continue;
+      }
       if (msg.is_echo) {
         // Tin Page/Meta AI đã gửi: người nhận là khách
         const psid = ev.recipient?.id;
         if (!psid) continue;
         const cust = await getOrCreateCustomer(
-          env, `Khách Messenger ${psid.slice(-4)}`, psid);
+          env, ev.customer_name || `Khách Messenger ${psid.slice(-4)}`, psid);
         const conv = await getOrCreateConversation(
           env, cust.id, "messenger", `msgr:${psid}`);
-        await addMessage(env, conv.id, "out", text, "meta_ai");
+        await addMessage(env, conv.id, "out", text, "meta_ai", msg.mid || null);
         const freshCust = await first(env, "SELECT * FROM customers WHERE id=?", cust.id);
         const freshConv = await first(env, "SELECT * FROM conversations WHERE id=?", conv.id);
         const rows = await all(env, "SELECT * FROM knowledge");
@@ -210,10 +215,11 @@ async function handleMessengerEvent(env, payload) {
       const psid = ev.sender?.id;
       if (!psid) continue;
       const cust = await getOrCreateCustomer(
-        env, `Khách Messenger ${psid.slice(-4)}`, psid);
+        env, ev.customer_name || `Khách Messenger ${psid.slice(-4)}`, psid);
       const conv = await getOrCreateConversation(
         env, cust.id, "messenger", `msgr:${psid}`);
-      const { replies, sent } = await handleCustomerText(env, cust, conv, text, frontline);
+      const { replies, sent } = await handleCustomerText(
+        env, cust, conv, text, frontline, msg.mid || null);
       const sentNow = [];
       if (!frontline) {
         for (const r of sent) { await sendMessenger(env, psid, r); sentNow.push(r); }
@@ -223,6 +229,59 @@ async function handleMessengerEvent(env, payload) {
     }
   }
   return results;
+}
+
+
+// ---------- quét hộp thư Page bằng mã truy cập Page ----------
+// Webhook quyền tiêu chuẩn không gửi tin khách thật về; phần mềm tự quét
+// hộp thư Page mỗi 2 phút (cron) bằng chính mã truy cập Page của mình,
+// chống trùng bằng mã tin nhắn. Chỉ xử lý tin từ mốc quét đầu tiên trở đi.
+async function pollPageInbox(env) {
+  if (!env.PAGE_ACCESS_TOKEN || !env.PAGE_ID) return { skipped: true };
+  const wmRow = await first(env,
+    "SELECT value FROM settings WHERE key='poll_watermark'");
+  const watermark = wmRow ? wmRow.value : "2026-12-25T09:00:00.000Z";
+  const fields = "id,updated_time,participants," +
+    "messages.limit(20){id,message,from,created_time}";
+  const url = `https://graph.facebook.com/v21.0/${env.PAGE_ID}/conversations` +
+    `?fields=${encodeURIComponent(fields)}&limit=25` +
+    `&access_token=${env.PAGE_ACCESS_TOKEN}`;
+  const r = await fetch(url);
+  const data = await r.json();
+  if (data.error) {
+    await audit(env, "he_thong", "quet_hop_thu_loi",
+      `${data.error.code}: ${String(data.error.message).slice(0, 160)}`);
+    return { error: data.error.message, code: data.error.code };
+  }
+  const events = [];
+  for (const conv of data.data || []) {
+    const parts = conv.participants?.data || [];
+    const customer = parts.find((x) => x.id !== env.PAGE_ID);
+    if (!customer) continue;
+    const msgs = [...(conv.messages?.data || [])].reverse();
+    for (const m of msgs) {
+      if (!m.message || m.created_time <= watermark) continue;
+      const isEcho = m.from?.id === env.PAGE_ID;
+      events.push({ t: m.created_time, ev: {
+        sender: { id: isEcho ? env.PAGE_ID : customer.id },
+        recipient: { id: isEcho ? customer.id : env.PAGE_ID },
+        customer_name: customer.name,
+        message: { mid: m.id, text: m.message, is_echo: isEcho },
+      } });
+    }
+  }
+  events.sort((a, b) => (a.t < b.t ? -1 : 1));
+  const results = events.length
+    ? await handleMessengerEvent(env, { entry: [{ messaging: events.map((e) => e.ev) }] })
+    : [];
+  await run(env,
+    "INSERT INTO settings(key,value) VALUES('poll_watermark',?) " +
+    "ON CONFLICT(key) DO UPDATE SET value=excluded.value", now());
+  if (results.length) {
+    await audit(env, "he_thong", "quet_hop_thu",
+      `nhận ${results.length} tin mới từ hộp thư Page`);
+  }
+  return { fetched: events.length, processed: results.length };
 }
 
 async function verifySignature(env, request, raw) {
@@ -431,7 +490,7 @@ function authorized(env, request) {
 // ---------- định tuyến ----------
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(checkReminders(env));
+    ctx.waitUntil(Promise.all([checkReminders(env), pollPageInbox(env)]));
   },
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -606,6 +665,9 @@ export default {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
       return json({ ok: true });
+    }
+    if (path === "/api/poll" && request.method === "POST") {
+      return json(await pollPageInbox(env));
     }
     if (path === "/api/reminders/check" && request.method === "POST") {
       return json({ sent: await checkReminders(env) });
