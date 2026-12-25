@@ -598,7 +598,7 @@ small{color:#64748b}.num,.emp .big{color:#4ade80;font-variant-numeric:tabular-nu
 input,textarea{background:#fff;color:#1f2937;border-color:#cbd5e1}
 .agent{display:flex!important;gap:12px;align-items:flex-start;overflow:hidden;word-break:break-word}.agent .ava{flex:0 0 52px;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:18px}.agent .grow{flex:1;min-width:0}.scorepill{flex:0 0 auto;font-size:15px;padding:7px 12px;border-radius:999px;box-shadow:0 4px 12px #0003}.agent b{font-size:17px}</style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
-<nav id="nav"></nav><main id="main">Đang tải…</main><div class="bottomnav"><button class="on">Tổng quan</button><button>AI Agents</button><button>Tin nhắn</button><button>Báo cáo</button><button>Cài đặt</button></div>
+<nav id="nav"></nav><main id="main">Đang tải…</main><div class="bottomnav"><button class="on" onclick="tab='tongquan';render()">Tổng quan</button><button onclick="tab='tongquan';render().then(()=>window.scrollTo(0,document.body.scrollHeight/2))">AI Agents</button><button onclick="tab='hopthu';render()">Tin nhắn</button><button onclick="tab='don';render()">Báo cáo</button><button onclick="tab='caidat';render()">Cài đặt</button></div>
 <script>
 const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách hàng"],["don","Đơn hàng"],["caidat","Cài đặt giá"],["kho","Kho câu trả lời"],["zalo","Việc Zalo"],["nhatky","Nhật ký"]];
 let tab="tongquan";
