@@ -508,8 +508,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 @keyframes swing{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
 @media(max-width:640px){.bubble{font-size:9px;padding:3px 6px}}
 #office3d{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eaf4ee}#office3d canvas{display:block;width:100%}.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.pipe span{background:#dcfce7;border-radius:999px;padding:5px 10px;font-weight:700;font-size:13px}.bar{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#f59e0b);transition:width .6s}body{background:#eef3ec;background-image:linear-gradient(#d8e2d4 1px,transparent 1px),linear-gradient(90deg,#d8e2d4 1px,transparent 1px);background-size:34px 34px}
-.boss{background:#fff7e0;border:2px solid #d97706;border-radius:18px;padding:16px;text-align:left}
-.assist{background:#f2fbf4;border:2px solid #15803d;border-radius:18px;padding:16px;text-align:left}
+.boss{color:#713f12;background:#fff7e0;border:2px solid #d97706;border-radius:18px;padding:16px;text-align:left}
+.assist{color:#14532d;background:#f2fbf4;border:2px solid #15803d;border-radius:18px;padding:16px;text-align:left}
 .ava{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;color:#fff;font-weight:900;font-size:19px;vertical-align:middle;margin-right:12px;box-shadow:inset 0 -6px 10px #0003}
 .sep{display:flex;align-items:center;gap:10px;color:#4d6b52;font-size:13px;margin:14px 0}.sep:before,.sep:after{content:"";flex:1;border-top:2px dashed #9db8a2}
 .badge{display:inline-block;background:#fff;border-radius:999px;padding:5px 14px;font-weight:800;font-size:13px;letter-spacing:.4px;margin-bottom:10px}
@@ -543,7 +543,7 @@ const scene='<div id="office3d"></div>';
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
-  +'<div class="staff">',
+  +'<div class="staff">'
   +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page","Chạy 50 USD/ngày, 3 chiến dịch")
   +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện")
   +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24")
