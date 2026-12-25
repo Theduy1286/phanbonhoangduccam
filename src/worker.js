@@ -522,7 +522,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .emp.on .say{display:block}
 .simbtn{background:#14532d;color:#fff;border:0;border-radius:999px;padding:10px 16px;font-weight:800;margin:4px;cursor:pointer}
 .simbtn.alt{background:#fff;color:#14532d;border:2px solid #14532d}
-pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
+.boss small,.assist small{color:#5b4a2f}pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
 <nav id="nav"></nav><main id="main">Đang tải…</main>
