@@ -229,3 +229,14 @@ test("webhook OWN_AI chế độ thử trả đúng giá", async () => {
   }), e)).json();
   assert.match(data.results[0].sent_replies.join(" "), /4\.200\.000đ/);
 });
+
+test("trang chính sách bảo mật và xóa dữ liệu mở công khai", async () => {
+  const e = env();
+  const r = await worker.fetch(new Request("https://x.test/chinh-sach-bao-mat"), e);
+  assert.equal(r.status, 200);
+  const body = await r.text();
+  assert.match(body, /Chính sách bảo mật/);
+  assert.match(body, /Xóa dữ liệu của tôi/);
+  const r2 = await worker.fetch(new Request("https://x.test/xoa-du-lieu"), e);
+  assert.equal(r2.status, 200);
+});

@@ -386,6 +386,40 @@ padding:12px;font-weight:700}</style></head><body><main>
 autocomplete="current-password" placeholder="Mã quản trị">
 <button>Đăng nhập</button></form></main></body></html>`;
 
+
+const PRIVACY = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chính sách bảo mật — Hoàng Đức Cẩm</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:0 auto;padding:24px;line-height:1.65;color:#222}
+h1{font-size:24px}h2{font-size:18px;margin-top:26px}</style></head><body>
+<h1>Chính sách bảo mật — Hoàng Đức Cẩm</h1>
+<p>Trang này áp dụng cho ứng dụng “Hoàng Đức Cẩm Điều Hành” dùng để quản lý
+tin nhắn Messenger của Page “Phân Gà Tây Nguyên - Công Nghệ Đức” và đơn hàng
+phân gà hữu cơ.</p>
+<h2>Dữ liệu chúng tôi nhận</h2>
+<p>Khi anh chị nhắn tin cho Page, hệ thống nhận tên hiển thị Facebook, mã
+cuộc trò chuyện, nội dung tin nhắn và thời gian nhắn. Khi anh chị đặt hàng,
+hệ thống lưu thêm thông tin anh chị tự cung cấp như số điện thoại, số Zalo,
+địa chỉ vườn, số lượng đặt và lịch sử đơn hàng.</p>
+<h2>Mục đích sử dụng</h2>
+<p>Dữ liệu chỉ dùng để tư vấn giá, chốt đơn, giao hàng tận vườn, chăm sóc
+sau bán và quản lý đơn hàng nội bộ. Chúng tôi không bán dữ liệu khách hàng
+cho bên thứ ba.</p>
+<h2>Lưu trữ và bảo vệ</h2>
+<p>Dữ liệu lưu trong hệ thống quản lý đơn hàng của Hoàng Đức Cẩm, chỉ người
+quản trị được đăng nhập xem. Khóa kết nối được cất trong kho bí mật của máy
+chủ, không công khai.</p>
+<h2 id="xoa-du-lieu">Yêu cầu xóa dữ liệu</h2>
+<p>Anh chị muốn xóa dữ liệu của mình, hãy nhắn tin cho Page
+“Phân Gà Tây Nguyên - Công Nghệ Đức” với nội dung “Xóa dữ liệu của tôi” kèm
+số điện thoại đã dùng đặt hàng, hoặc gọi hotline 0766 100 502. Chúng tôi
+xác minh đúng khách hàng rồi xóa hồ sơ, tin nhắn và thông tin liên hệ khỏi
+hệ thống điều hành trong vòng 7 ngày làm việc, trừ chứng từ đơn hàng phải
+lưu theo quy định pháp luật nếu có.</p>
+<h2>Liên hệ</h2>
+<p>Hoàng Đức Cẩm — hotline 0766 100 502.</p>
+</body></html>`;
+
 // ---------- xác thực quản trị ----------
 function authorized(env, request) {
   if (!env.ADMIN_TOKEN) return false;
@@ -404,6 +438,11 @@ export default {
     const path = url.pathname;
 
     if (path === "/health") return json({ ok: true });
+    if ((path === "/chinh-sach-bao-mat" || path === "/xoa-du-lieu") &&
+        request.method === "GET") {
+      return new Response(PRIVACY,
+        { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
 
     // Webhook Messenger: đường công khai riêng, xác minh token + chữ ký.
     if (path === "/webhook/messenger" && request.method === "GET") {
