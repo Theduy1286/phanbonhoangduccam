@@ -507,7 +507,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .walker .body:before{left:-8px;transform-origin:top}.walker .body:after{right:-8px;transform-origin:top;animation-delay:.25s}
 @keyframes swing{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
 @media(max-width:640px){.bubble{font-size:9px;padding:3px 6px}}
-#office3d{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eaf4ee}#office3d canvas{display:block;width:100%}.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.pipe span{background:#dcfce7;border-radius:999px;padding:5px 10px;font-weight:700;font-size:13px}.bar{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#f59e0b);transition:width .6s}pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
+#office3d{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eaf4ee}#office3d canvas{display:block;width:100%}.pipe{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}.pipe span{background:#dcfce7;border-radius:999px;padding:5px 10px;font-weight:700;font-size:13px}.bar{height:12px;background:#e2e8f0;border-radius:999px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#f59e0b);transition:width .6s}body{background:#eef3ec;background-image:linear-gradient(#d8e2d4 1px,transparent 1px),linear-gradient(90deg,#d8e2d4 1px,transparent 1px);background-size:34px 34px}
+.boss{background:#fff7e0;border:2px solid #d97706;border-radius:18px;padding:16px;text-align:left}
+.assist{background:#f2fbf4;border:2px solid #15803d;border-radius:18px;padding:16px;text-align:left}
+.ava{display:inline-flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;color:#fff;font-weight:900;font-size:19px;vertical-align:middle;margin-right:12px;box-shadow:inset 0 -6px 10px #0003}
+.sep{display:flex;align-items:center;gap:10px;color:#4d6b52;font-size:13px;margin:14px 0}.sep:before,.sep:after{content:"";flex:1;border-top:2px dashed #9db8a2}
+.badge{display:inline-block;background:#fff;border-radius:999px;padding:5px 14px;font-weight:800;font-size:13px;letter-spacing:.4px;margin-bottom:10px}
+.emp{background:#fffdf4;border:1.5px solid #e5ddc4;border-radius:18px;padding:16px;position:relative}
+.emp .ava{width:46px;height:46px;font-size:16px}
+.emp .mon{position:absolute;right:14px;top:16px;font-size:22px}
+.pill{display:inline-block;background:#eef2ee;border-radius:999px;padding:4px 12px;font-size:13px;color:#475569;margin:10px 0 6px}
+pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
 <nav id="nav"></nav><main id="main">Đang tải…</main>
@@ -521,21 +531,23 @@ function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt
 function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\\''+k+'\\';render()">'+v+'</button>').join("")}
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
-  const emp=(name,role,big,note)=>'<div class="emp"><span class="st"><span class="dot"></span>Đang làm việc</span><b>'+name+'</b><small>'+role+'</small><div class="big">'+big+'</div><small>'+note+'</small></div>';
+  const emp=(ini,color,name,role,status)=>'<div class="emp"><span class="mon">🖥️</span><span class="ava" style="background:'+color+'">'+ini+'</span><b>'+name+'</b><br><small>'+role+'</small><br><span class="pill">● Đang làm việc</span><br><small>'+status+'</small></div>';
 const scene='<div id="office3d"></div>';
   window.__officeData={waiting:d.waiting_director,conversations:d.conversations,knowledge:d.knowledge,orders:d.orders,customers:d.customers,zalo:d.zalo_tasks};
-  m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
-  +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
-  +'<div class="staff">'
-  +emp("Nhân viên Quảng cáo","Kéo khách về Page","50 USD/ngày","3 chiến dịch đang chạy")
-  +emp("Nhân viên Messenger","Nhận tin khách từ Page",d.conversations,"cuộc trò chuyện")
-  +emp("Nhân viên AI Tư vấn","AI Meta trả lời mặt tiền",d.knowledge,"câu trong kho tự học")
-  +emp("Nhân viên Báo giá & Khóa cứng","Đúng tỉnh, đúng bậc giá","13 tỉnh","giao từ 2 tấn")
-  +emp("Nhân viên Chốt đơn","Tóm tắt, chờ khách xác nhận",d.orders,"đơn đã chốt")
-  +emp("Nhân viên Kho dữ liệu","Hồ sơ khách, xuất CSV",d.customers,"khách hàng")
-  +emp("Nhân viên Zalo","Nhóm Đơn hàng, kết bạn, cảm ơn",d.zalo_tasks,"việc Zalo đang chờ")
-  +emp("Nhân viên Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT bàn giao",d.orders,"đơn đã bàn giao")
-  +emp("Nhân viên Giao hàng & Mua lại","Theo dõi giao, chăm khách cũ",d.customers,"khách trong kho")
+  m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Có việc chờ anh quyết':'Chờ việc cần duyệt')+'</small></div>'
+  +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
+  +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
+  +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
+  +'<div class="staff">',
+  +emp("QC","#be185d","Nhân viên Quảng cáo","Kéo đúng nhà vườn hỏi theo tấn về Page","Chạy 50 USD/ngày, 3 chiến dịch")
+  +emp("Mes","#2563eb","Nhân viên Messenger","Tiếp mọi tin nhắn Page, không để khách chờ",d.conversations+" cuộc trò chuyện")
+  +emp("AI","#7c3aed","AI Tư vấn","Tự trả lời mọi tin nhắn, kho câu trả lời tự học",d.knowledge+" câu trong kho, trực 24/24")
+  +emp("BG","#dc2626","Báo giá & Khóa cứng","Phần 3 anh điều chỉnh được — giữ giá đúng tuyệt đối","13 tỉnh, giao từ 2 tấn")
+  +emp("CĐ","#166534","Nhân viên Chốt đơn","Thu thông tin, tóm tắt, lên ĐƠN CHỐT",d.orders+" đơn đã chốt")
+  +emp("DL","#475569","Kho dữ liệu & Sheet","Lưu toàn bộ dữ liệu khách, xuất ra được",d.customers+" khách hàng")
+  +emp("Za","#0d9488","Nhân viên Zalo","Tiếp tin Zalo, kết bạn, cảm ơn, đổi tên gợi nhớ",d.zalo_tasks+" việc Zalo đang chờ")
+  +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao")
+  +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho")
   +'</div>'
   +'<div class="card"><b>Đường ống đơn hàng</b><div class="pipe"><span>Khách mới</span>→<span>Biết tỉnh</span>→<span>Báo giá</span>→<span>Chờ thông tin</span>→<span>Chờ xác nhận</span>→<span>Đã chốt</span>→<span>Mua lại</span></div><div class="bar"><i style="width:'+Math.min(100,20+d.orders*10)+'%"></i></div></div>'
   +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(fmtTime(x.created))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
