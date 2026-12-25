@@ -382,6 +382,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 .msg{padding:8px 11px;border-radius:12px;margin:6px 0;max-width:85%}
 .in{background:#eef2ff}.out{background:#e7f4ea;margin-left:auto}
 .tag{display:inline-block;background:#fef3c7;border-radius:999px;padding:2px 9px;font-size:12px}
+.boss{background:linear-gradient(135deg,#14532d,#1b7a43);color:#fff;border-radius:16px;padding:16px;text-align:center;margin-bottom:10px}
+.boss .who{font-size:20px;font-weight:800}.boss small{color:#fde68a}
+.assist{background:#fff7d6;border:2px solid #f2c94c;border-radius:16px;padding:13px;text-align:center;margin-bottom:12px}
+.arrow{text-align:center;color:#1b7a43;font-size:20px;line-height:1;margin:2px 0}
+.staff{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.emp{background:#fff;border:1px solid #e5ddc8;border-radius:14px;padding:12px}
+.emp b{display:block}.emp .st{font-size:12px;color:#1b7a43;font-weight:700}
+.emp .big{font-size:24px;font-weight:800;color:#14532d}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#22c55e;margin-right:5px}
 pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
@@ -394,9 +403,20 @@ async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.hre
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
 function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\\''+k+'\\';render()">'+v+'</button>').join("")}
 async function render(){nav();const m=$("#main");
- if(tab==="tongquan"){const d=await api("/api/dashboard");
-  m.innerHTML='<div class="grid">'+[["Khách hàng",d.customers],["Hội thoại",d.conversations],["Đơn đã chốt",d.orders],["Chờ giám đốc",d.waiting_director],["Việc Zalo chờ",d.zalo_tasks],["Câu trong kho",d.knowledge]].map(([k,v])=>'<div class="card"><div class="num">'+v+'</div>'+k+'</div>').join("")+'</div>'
-  +'<div class="card">Chế độ: <b>'+esc(d.operation_mode)+'</b>'+(d.dry_run?' • đang thử, không gửi tin thật':'')+'</div>'
+ if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
+  const emp=(name,role,big,note)=>'<div class="emp"><span class="st"><span class="dot"></span>Đang làm việc</span><b>'+name+'</b><small>'+role+'</small><div class="big">'+big+'</div><small>'+note+'</small></div>';
+  m.innerHTML='<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
+  +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
+  +'<div class="staff">'
+  +emp("Nhân viên Messenger","Nhận tin khách từ Page",d.conversations,"cuộc trò chuyện")
+  +emp("Nhân viên AI Tư vấn","AI Meta trả lời mặt tiền",d.knowledge,"câu trong kho tự học")
+  +emp("Nhân viên Báo giá & Khóa cứng","Đúng tỉnh, đúng bậc giá","13 tỉnh","giao từ 2 tấn")
+  +emp("Nhân viên Chốt đơn","Tóm tắt, chờ khách xác nhận",d.orders,"đơn đã chốt")
+  +emp("Nhân viên Kho dữ liệu","Hồ sơ khách, xuất CSV",d.customers,"khách hàng")
+  +emp("Nhân viên Zalo","Nhóm Đơn hàng, kết bạn, cảm ơn",d.zalo_tasks,"việc Zalo đang chờ")
+  +'</div>'
+  +'<div class="card" style="margin-top:12px"><b>Nhật ký bàn giao gần nhất</b>'+a.slice(0,8).map(x=>'<p><span class="tag">'+esc(x.created.slice(11,19))+'</span> '+esc(x.detail||x.action)+'</p>').join("")+'</div>'
+  +'<div class="card"><b>Khách mới nhất trong văn phòng</b>'+cs.slice(0,5).map(c=>'<p>'+esc(c.fb_name)+' <span class="tag">'+esc(c.stage)+'</span></p>').join("")+'</div>'
   +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
   +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>'}
  if(tab==="hopthu"){const cs=await api("/api/conversations");
