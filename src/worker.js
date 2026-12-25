@@ -599,6 +599,7 @@ const scene='<div id="office3d"></div>';
   +emp("Za","#0d9488","Nhân viên Zalo","Tiếp tin Zalo, kết bạn, cảm ơn, đổi tên gợi nhớ",d.zalo_tasks+" việc Zalo đang chờ",d.zalo_tasks?55:85,d.zalo_tasks?"Còn việc Zalo chờ xử lý":"Không tồn việc Zalo")
   +emp("NĐ","#0f766e","Nhóm Zalo Đơn hàng","Nhận ĐƠN CHỐT kèm mọi lời hứa với khách",d.orders+" đơn đã bàn giao",d.orders?85:50,d.orders?"Bàn giao đủ đơn":"Chưa có đơn bàn giao")
   +emp("GH","#a16207","Giao hàng & Mua lại","Theo dõi hẹn giao, chăm khách cũ theo mùa vụ",d.customers+" khách trong kho",65,"Theo dõi hẹn giao và khách cũ")
+  +emp("RM","#7c3aed","Nhân viên Remarketing","Nhắn lại khách cũ, khách đã hỏi chưa chốt theo mùa vụ",d.customers+" khách trong kho để chăm lại",60,"Khách cũ mua lại rẻ hơn kéo khách mới bằng quảng cáo")
   +'</div>'
   +'<div class="card"><b>Văn phòng đang chạy việc thật</b><p><small>Khách nhắn tới Page là các bộ phận tự chạy việc và giao việc cho nhau, anh không cần bấm gì.</small></p><div id="simlog"></div><div id="simprofile"></div></div>'
 +'<div class="card"><b>Tự đánh giá & nâng cấp nhân viên</b><p><small>Em tự chấm điểm theo phễu, tìm nhân viên yếu nhất và tự tạo việc nâng cấp, anh chỉ nhìn kết quả.</small></p><div id="evalout">Đang tự đánh giá…</div></div>'
