@@ -615,6 +615,7 @@ const scene='<div id="office3d"></div>';
   +'<p><small>Anh nhắn quyết định hoặc chỉ đạo vào đây, em đọc và tự giao việc cho nhân viên liên quan.</small></p>'
   +ts.filter(t=>t.kind==="chi_dao_giam_doc").slice(0,5).map(t=>'<p><b>'+(t.status==="da_xong"?"✅ Đã làm xong":t.status==="dang_lam"?"⏳ Đang làm":"📩 Đã nhận")+'</b> — '+esc(t.payload)+' <small>('+fmtTime(t.created)+')</small></p>').join("")
   +'<input id="bosschat" placeholder="Anh nhắn chỉ đạo cho em…" style="width:70%;padding:12px;border:1px solid #14532d;border-radius:10px"> <button class="act" onclick="sendBossChat()">Gửi</button><div id="bosschatout"></div></div>'
+  +'<div class="card" style="border:2px solid #14532d"><b>Kết quả hôm nay (reset mỗi ngày)</b><p>Khách mới: <b>'+(d.today_customers||0)+'</b> · Hội thoại: <b>'+(d.today_conversations||0)+'</b> · Đơn chốt: <b>'+(d.today_orders||0)+'</b> · Doanh thu: <b>'+Number(d.today_revenue||0).toLocaleString("vi-VN")+'đ</b></p><p><small>CRM lưu lâu dài: '+(d.crm_customers||d.customers)+' hồ sơ khách hàng, không reset.</small></p></div>'
   +'<div class="card" style="border:2px solid #0369a1"><b>Kế toán — up bảng Excel đơn hàng</b><p><small>Anh up trực tiếp bảng Excel cho Kế toán kiểm tra đơn đã giao và tính tiền về.</small></p><input type="file" id="accfile" accept=".xlsx,.xls,.csv"> <button class="act" onclick="uploadAcc()">Up cho Kế toán</button><div id="accout"></div></div>'
   +(d.waiting_director?'<div class="card" style="border:2px solid #d97706"><b>Việc chờ Giám đốc quyết ('+d.waiting_director+')</b>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small><br><input id="dec'+t.id+'" placeholder="Anh nhắn quyết định: không giao, không bán, chặn khách này" style="width:70%;padding:10px;border:1px solid #d97706;border-radius:10px"> <button class="act" onclick="sendDecision('+t.id+')">Gửi quyết định</button></p>').join("")+'<p><small>Anh nhắn quyết định vào khung chat dưới từng việc, em xử lý tiếp đúng như anh dặn.</small></p></div>':'')
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
@@ -1101,6 +1102,11 @@ export default {
         waiting_director: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind IN ('duyet_gia','khieu_nai','ngoai_vung')"),
         zalo_tasks: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind LIKE 'zalo%'"),
         knowledge: await one("SELECT COUNT(*) n FROM knowledge WHERE status='da_duyet'"),
+        today_customers: await one("SELECT COUNT(*) n FROM customers WHERE date(created,'+7 hours')=date('now','+7 hours')"),
+        today_conversations: await one("SELECT COUNT(*) n FROM conversations WHERE date(updated,'+7 hours')=date('now','+7 hours')"),
+        today_orders: await one("SELECT COUNT(*) n FROM orders WHERE date(created,'+7 hours')=date('now','+7 hours')"),
+        today_revenue: await one("SELECT COALESCE(SUM(total),0) n FROM orders WHERE date(created,'+7 hours')=date('now','+7 hours')"),
+        crm_customers: await one("SELECT COUNT(*) n FROM customers"),
         ads: await (async () => { const r = await first(env, "SELECT value FROM settings WHERE key='ads_snapshot'"); return r ? JSON.parse(r.value) : null; })(),
         operation_mode: operationMode(env, s),
         dry_run: env.DRY_RUN === "1" || !env.PAGE_ACCESS_TOKEN,
