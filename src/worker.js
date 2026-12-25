@@ -600,7 +600,7 @@ function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
   let empIdx=0;const emp=(ini,color,name,role,status,score,verdict)=>'<div class="emp" id="emp'+(empIdx++)+'"><span class="mon">🖥️</span><span class="ava" style="background:'+color+'">'+ini+'</span><b>'+name+'</b><br><small>'+role+'</small><br><span class="pill">● Đang làm việc</span><br><small>'+status+'</small><div class="score"><b>Chất lượng: '+score+'/100</b> <span class="tag">'+(score>=80?'Tốt':score>=60?'Khá':score>=40?'Trung bình':'Kém')+'</span><div class="bar"><i style="width:'+score+'%"></i></div><small>'+verdict+'</small></div></div>';
-const scene='<div id="office3d"></div>';
+const scene='';
   window.__officeData={waiting:d.waiting_director,conversations:d.conversations,knowledge:d.knowledge,orders:d.orders,customers:d.customers,zalo:d.zalo_tasks};
   const qcScore=d.ads?Math.max(20,Math.min(95,Math.round(110-(parseFloat(d.ads.campaigns[0].cost_per_mess||1)*35)))):30;
   const aiWarn=ts.filter(t=>t.kind==="canh_bao").length;
