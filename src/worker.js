@@ -590,6 +590,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách hàng"],["don","Đơn hàng"],["caidat","Cài đặt giá"],["kho","Kho câu trả lời"],["zalo","Việc Zalo"],["nhatky","Nhật ký"]];
 let tab="tongquan";
 const $=s=>document.querySelector(s);
+window.resolveTask=async(id,decision)=>{await api("/api/tasks/"+id+"/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({decision})});load()};
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.href="/login";throw new Error("chưa đăng nhập")}return r.json()}
 function fmtTime(iso){try{return new Date(iso).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour12:false})}catch(e){return iso}}
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -607,7 +608,7 @@ const scene='<div id="office3d"></div>';
   const knownTons=cs.filter(c=>c.tons).length;
   const pct=n=>Math.round(n/total*100);
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Bấm xem việc chờ anh quyết ở dưới':'Chờ việc cần duyệt')+'</small></div>'
-  +(d.waiting_director?'<div class="card" style="border:2px solid #d97706"><b>Việc chờ Giám đốc quyết ('+d.waiting_director+')</b>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small></p>').join("")+'<p><small>Anh quyết xong nhắn em trong chat, em xử lý tiếp và đóng việc.</small></p></div>':'')
+  +(d.waiting_director?'<div class="card" style="border:2px solid #d97706"><b>Việc chờ Giám đốc quyết ('+d.waiting_director+')</b>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small> <button class="act" onclick="resolveTask('+t.id+',\'approve\')">Duyệt</button> <button class="act" style="background:#991b1b" onclick="resolveTask('+t.id+',\'reject\')">Không duyệt</button></p>').join("")+'<p><small>Anh bấm Duyệt hoặc Không duyệt ngay dưới từng việc, em xử lý tiếp.</small></p></div>':'')
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
   +'<div class="sep">Khu nhân viên — mỗi công đoạn một người</div><span class="badge">BÀN LÀM VIỆC CÁC BỘ PHẬN</span>'
@@ -1205,6 +1206,15 @@ export default {
     if (doneMatch && request.method === "POST") {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
+      return json({ ok: true });
+    }
+    const resolveMatch = path.match(/^\/api\/tasks\/(\d+)\/resolve$/);
+    if (resolveMatch && request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      await run(env, "UPDATE tasks SET status=?, done_at=? WHERE id=?",
+        b.decision === "approve" ? "da_duyet" : "da_tu_choi", now(), resolveMatch[1]);
+      await audit(env, "giam_doc", "quyet_viec",
+        `Giám đốc ${b.decision === "approve" ? "duyệt" : "không duyệt"} việc ${resolveMatch[1]}`);
       return json({ ok: true });
     }
     if (path === "/api/evaluate" && request.method === "POST") {
