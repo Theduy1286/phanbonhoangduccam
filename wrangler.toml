@@ -20,4 +20,4 @@ migrations_dir = "migrations"
 
 # Nhắc xác nhận đơn sau 2 phút (chỉ 1 tin), kiểm tra mỗi 2 phút.
 [triggers]
-crons = ["*/2 * * * *"]
+crons = ["*/1 * * * *"]
