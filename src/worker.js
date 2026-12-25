@@ -616,6 +616,27 @@ async function runSim(n){
  prof.innerHTML="<p><b>Hồ sơ khách:</b> Lâm Đồng · 5 tấn · 2.000.000đ/tấn · tổng 10.000.000đ · giao 167 bao · kiểm hàng rồi trả tiền</p>";
 }
 
+
+async function runRealFlow(c){
+ const steps=[["emp1","Tin của "+c.fb_name+" vừa vào, em tiếp nhận"],
+  ["emp2","Em kiểm tra khóa cứng và trích xuất thông tin"]];
+ if(c.stage==="cho_tinh")steps.push(["emp2","Chưa biết tỉnh, AI hỏi tỉnh trước, chưa báo giá"]);
+ else if(c.stage==="cho_so_tan")steps.push(["emp3","Đã biết tỉnh, báo giá các bậc rồi hỏi số tấn"]);
+ else if(c.stage==="cho_thong_tin")steps.push(["emp4","Đã thống nhất, xin SĐT và địa chỉ vườn"]);
+ else if(c.stage==="cho_xac_nhan")steps.push(["emp4","Đã gửi tóm tắt, chờ khách xác nhận"]);
+ else if(c.stage==="da_chot")steps.push(["emp4","Khách xác nhận, lên ĐƠN CHỐT"],["emp5","Lưu hồ sơ và đơn"],["emp7","Gửi nhóm Zalo Đơn hàng"],["emp6","Kết bạn, cảm ơn khách"]);
+ else steps.push(["emp2","AI đang tư vấn theo quy trình"]);
+ const log=document.getElementById("simlog");
+ for(const [id,msg] of steps){
+  document.querySelectorAll(".emp").forEach(e=>e.classList.remove("on"));
+  const el=document.getElementById(id);
+  if(el){el.classList.add("on");let say=el.querySelector(".say");
+   if(!say){say=document.createElement("div");say.className="say";el.appendChild(say)}
+   say.textContent=msg}
+  if(log)log.innerHTML+="<p>↪ "+msg+"</p>";
+  await new Promise(r=>setTimeout(r,1500));
+ }
+}
 let lastConv=null,lastAudit=null;
 async function watchReal(){
  try{
@@ -626,7 +647,7 @@ async function watchReal(){
    const log=document.getElementById("simlog");
    if(log&&c){
     log.innerHTML="<p><b>Tin thật vừa vào:</b> "+esc(c.fb_name)+" — "+esc(c.stage)+"</p>";
-    await runSim(0);
+    await runRealFlow(c);
    }
   }
   lastConv=key;
