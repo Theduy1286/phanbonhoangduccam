@@ -1,6 +1,7 @@
 name = "hdc-dieu-hanh"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
+routes = [{ pattern = "dieu-hanh.phanbonhoangduccam.click", custom_domain = true }]
 
 # Biến không bí mật. Khóa thật đặt bằng `wrangler secret put <TÊN>`,
 # tuyệt đối không ghi vào tệp này.
@@ -20,5 +21,3 @@ migrations_dir = "migrations"
 # Nhắc xác nhận đơn sau 2 phút (chỉ 1 tin), kiểm tra mỗi 2 phút.
 [triggers]
 crons = ["*/2 * * * *"]
-
-routes = [{ pattern = "dieu-hanh.phanbonhoangduccam.click", custom_domain = true }]

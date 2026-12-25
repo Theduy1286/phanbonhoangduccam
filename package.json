@@ -1,1 +1,10 @@
-{"name":"hdc-dieu-hanh","private":true,"scripts":{"deploy":"npx wrangler deploy","dev":"npx wrangler dev","test":"node --test test/logic.test.mjs"},"type":"module"}
+{
+  "name": "hdc-dieu-hanh",
+  "private": true,
+  "scripts": {
+    "deploy": "npx wrangler d1 migrations apply hdc-dieu-hanh --remote && npx wrangler deploy",
+    "dev": "npx wrangler dev",
+    "test": "node --test test/logic.test.mjs"
+  },
+  "type": "module"
+}
