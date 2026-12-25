@@ -1,0 +1,24 @@
+name = "hdc-dieu-hanh"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Biến không bí mật. Khóa thật đặt bằng `wrangler secret put <TÊN>`,
+# tuyệt đối không ghi vào tệp này.
+[vars]
+OPERATION_MODE = "META_AI_FRONTLINE"
+DRY_RUN = "1"
+PAGE_ID = "108100709064115"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hdc-dieu-hanh"
+# Điền database_id thật sau khi chạy:
+#   npx wrangler d1 create hdc-dieu-hanh
+database_id = "d54026fb-7e42-44af-bdf7-6502ccf24aae"
+migrations_dir = "migrations"
+
+# Nhắc xác nhận đơn sau 2 phút (chỉ 1 tin), kiểm tra mỗi 2 phút.
+[triggers]
+crons = ["*/2 * * * *"]
+
+routes = [{ pattern = "dieu-hanh.phanbonhoangduccam.click", custom_domain = true }]

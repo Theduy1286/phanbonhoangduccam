@@ -1,0 +1,576 @@
+// Trung tâm điều hành đơn hàng Hoàng Đức Cẩm — Cloudflare Workers + D1.
+// META_AI_FRONTLINE (mặc định): AI Meta mặt tiền trên Messenger, Worker nghe
+// webhook, lưu/trích xuất/kiểm tra khóa cứng, tạo đơn/việc/cảnh báo, không tự
+// gửi trả lời thường. OWN_AI: kho/AI của phần mềm tự trả lời.
+// Secrets (wrangler secret put): ADMIN_TOKEN, MESSENGER_VERIFY_TOKEN,
+// META_APP_SECRET, PAGE_ACCESS_TOKEN, AI_API_URL/AI_API_KEY/AI_MODEL (tùy chọn).
+import {
+  DEFAULT_SETTINGS, decide, fmtMoney, learnFromMetaDecision, quote,
+} from "./logic.js";
+
+const now = () => new Date().toISOString();
+const json = (obj, status = 200, extra = {}) =>
+  new Response(JSON.stringify(obj), {
+    status, headers: { "Content-Type": "application/json; charset=utf-8", ...extra },
+  });
+
+// ---------- D1 helpers ----------
+async function all(env, sql, ...args) {
+  const r = await env.DB.prepare(sql).bind(...args).all();
+  return r.results || [];
+}
+async function first(env, sql, ...args) {
+  return env.DB.prepare(sql).bind(...args).first();
+}
+async function run(env, sql, ...args) {
+  return env.DB.prepare(sql).bind(...args).run();
+}
+async function audit(env, actor, action, detail = "") {
+  await run(env, "INSERT INTO audit(actor,action,detail,created) VALUES(?,?,?,?)",
+    actor, action, detail, now());
+}
+async function settings(env) {
+  const row = await first(env, "SELECT value FROM settings WHERE key='main'");
+  return row ? { ...DEFAULT_SETTINGS, ...JSON.parse(row.value) } : DEFAULT_SETTINGS;
+}
+function operationMode(env, s) {
+  return env.OPERATION_MODE || s.operation_mode || "META_AI_FRONTLINE";
+}
+async function getOrCreateCustomer(env, fbName, psid, source = "messenger") {
+  if (psid) {
+    const row = await first(env, "SELECT * FROM customers WHERE psid=?", psid);
+    if (row) return row;
+  }
+  const r = await run(env,
+    "INSERT INTO customers(fb_name,psid,source,created,updated) VALUES(?,?,?,?,?)",
+    fbName, psid, source, now(), now());
+  return first(env, "SELECT * FROM customers WHERE id=?", r.meta.last_row_id);
+}
+async function getOrCreateConversation(env, customerId, channel, externalId) {
+  const row = await first(env,
+    "SELECT * FROM conversations WHERE external_id=?", externalId);
+  if (row) return row;
+  const r = await run(env,
+    "INSERT INTO conversations(customer_id,channel,external_id,created,updated) VALUES(?,?,?,?,?)",
+    customerId, channel, externalId, now(), now());
+  return first(env, "SELECT * FROM conversations WHERE id=?", r.meta.last_row_id);
+}
+async function addMessage(env, convId, direction, body, source) {
+  await run(env,
+    "INSERT INTO messages(conversation_id,direction,body,source,created) VALUES(?,?,?,?,?)",
+    convId, direction, body, source, now());
+  await run(env, "UPDATE conversations SET updated=? WHERE id=?", now(), convId);
+}
+async function addTask(env, kind, title, payload = "", customerId = null, orderId = null) {
+  const r = await run(env,
+    "INSERT INTO tasks(order_id,customer_id,kind,title,payload,created) VALUES(?,?,?,?,?,?)",
+    orderId, customerId, kind, title, payload, now());
+  return r.meta.last_row_id;
+}
+
+// ---------- gửi Messenger / AI API ----------
+async function sendMessenger(env, psid, text) {
+  if (env.DRY_RUN === "1" || !env.PAGE_ACCESS_TOKEN) {
+    await audit(env, "messenger", "gui_thu", `tới ${psid}: ${text.slice(0, 80)}`);
+    return { dry_run: true };
+  }
+  const r = await fetch(
+    `https://graph.facebook.com/v21.0/me/messages?access_token=${env.PAGE_ACCESS_TOKEN}`,
+    { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ recipient: { id: psid },
+        messaging_type: "RESPONSE", message: { text } }) });
+  return r.json();
+}
+
+// Câu khó ở chế độ OWN_AI; chưa cấu hình khóa là tắt, không bịa câu trả lời.
+async function aiReply(env, text, ctx) {
+  if (!(env.AI_API_URL && env.AI_API_KEY && env.AI_MODEL)) return null;
+  try {
+    const r = await fetch(env.AI_API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json",
+        Authorization: `Bearer ${env.AI_API_KEY}` },
+      body: JSON.stringify({ model: env.AI_MODEL, messages: [
+        { role: "system", content: "Bạn là nhân viên tư vấn phân gà hữu cơ " +
+          "Hoàng Đức Cẩm. Chỉ dùng số liệu trong ngữ cảnh, không tự giảm giá, " +
+          "không báo giá khi chưa biết tỉnh, trả lời ngắn tiếng Việt, tối đa 1 chữ ạ." },
+        { role: "user", content: `Ngữ cảnh: ${JSON.stringify(ctx)}\nKhách: ${text}` },
+      ] }),
+    });
+    const data = await r.json();
+    return data.choices[0].message.content.trim();
+  } catch (e) {
+    await audit(env, "ai", "loi_api", String(e).slice(0, 200));
+    return null;
+  }
+}
+
+// ---------- xử lý một tin khách (áp hiệu ứng của decide vào D1) ----------
+async function handleCustomerText(env, cust, conv, text, frontline) {
+  const s = await settings(env);
+  await addMessage(env, conv.id, "in", text, conv.channel);
+  const knowledge = await all(env, "SELECT * FROM knowledge WHERE status='da_duyet'");
+  const d = decide({ customer: cust, conv, knowledge }, text, s);
+
+  const patch = Object.entries(d.customerPatch).filter(([, v]) => v);
+  if (patch.length) {
+    await run(env,
+      `UPDATE customers SET ${patch.map(([k]) => `${k}=?`).join(",")},updated=? WHERE id=?`,
+      ...patch.map(([, v]) => v), now(), cust.id);
+  }
+  await run(env,
+    "UPDATE conversations SET stage=?,tons=?,updated=? WHERE id=?",
+    d.stage, d.tons, now(), conv.id);
+  await run(env, "UPDATE customers SET stage=?,updated=? WHERE id=?",
+    d.stage, now(), cust.id);
+  if (d.summarySent) {
+    await run(env,
+      "UPDATE conversations SET summary_sent_at=?,reminder_sent=0 WHERE id=?",
+      now(), conv.id);
+  }
+  if (d.knowledgeUsedId) {
+    await run(env, "UPDATE knowledge SET uses=uses+1 WHERE id=?", d.knowledgeUsedId);
+  }
+  let orderId = null;
+  if (d.order) {
+    const o = d.order;
+    const r = await run(env,
+      "INSERT INTO orders(customer_id,conversation_id,province,tons,unit_price," +
+      "total,bags,promises,status,price_version,created) " +
+      "VALUES(?,?,?,?,?,?,?,?,'da_chot',?,?)",
+      cust.id, conv.id, o.province, o.tons, o.unit_price, o.total, o.bags,
+      o.promises || "", o.price_version, now());
+    orderId = r.meta.last_row_id;
+    await audit(env, "ai", "chot_don", `đơn ${orderId} ${o.tons} tấn ${o.province}`);
+  }
+  for (const task of d.tasks) {
+    await addTask(env, task.kind, task.title, task.payload, cust.id, orderId);
+  }
+  if (frontline) {
+    // Meta AI mặt tiền: không tự gửi trả lời thường; ĐƠN CHỐT chờ duyệt gửi.
+    if (d.stage === "da_chot" && d.replies.length) {
+      await addTask(env, "duyet_gui",
+        "Duyệt gửi ĐƠN CHỐT + chống phân giả cho khách",
+        d.replies.join("\n---\n"), cust.id, orderId);
+    }
+    await audit(env, "he_thong", "meta_ai_mat_tien",
+      `hội thoại ${conv.id}: đã trích xuất/kiểm tra, không tự gửi trả lời thường`);
+    return { replies: d.replies, sent: [] };
+  }
+  for (const r of d.replies) await addMessage(env, conv.id, "out", r, "ai");
+  return { replies: d.replies, sent: d.replies };
+}
+
+// ---------- webhook Messenger ----------
+async function handleMessengerEvent(env, payload) {
+  const s = await settings(env);
+  const frontline = operationMode(env, s) === "META_AI_FRONTLINE";
+  const results = [];
+  for (const entry of payload.entry || []) {
+    for (const ev of entry.messaging || []) {
+      const msg = ev.message || {};
+      const text = msg.text;
+      if (!text) continue;
+      if (msg.is_echo) {
+        // Tin Page/Meta AI đã gửi: người nhận là khách
+        const psid = ev.recipient?.id;
+        if (!psid) continue;
+        const cust = await getOrCreateCustomer(
+          env, `Khách Messenger ${psid.slice(-4)}`, psid);
+        const conv = await getOrCreateConversation(
+          env, cust.id, "messenger", `msgr:${psid}`);
+        await addMessage(env, conv.id, "out", text, "meta_ai");
+        const freshCust = await first(env, "SELECT * FROM customers WHERE id=?", cust.id);
+        const freshConv = await first(env, "SELECT * FROM conversations WHERE id=?", conv.id);
+        const rows = await all(env, "SELECT * FROM knowledge");
+        const { violations, learn } =
+          learnFromMetaDecision(rows, freshCust, freshConv, text, s);
+        for (const v of violations) {
+          await addTask(env, "canh_bao",
+            `Cảnh báo sai lệch AI Page: ${v}`, text, cust.id);
+          await audit(env, "he_thong", "canh_bao_sai_lech", v);
+        }
+        let learned = null;
+        if (learn?.insert) {
+          const i = learn.insert;
+          const r = await run(env,
+            "INSERT INTO knowledge(question,intent,template,conditions,status," +
+            "price_version,created) VALUES(?,?,?,?,?,?,?)",
+            i.question, i.intent, i.template, i.conditions, i.status,
+            i.price_version, now());
+          learned = r.meta.last_row_id;
+          await audit(env, "ai", "hoc_cau_tra_loi",
+            `${i.intent}: ${i.question.slice(0, 80)} (${i.status})`);
+        } else if (learn?.existingId) {
+          learned = learn.existingId;
+        }
+        results.push({ psid, echo: true, violations, learned });
+        continue;
+      }
+      const psid = ev.sender?.id;
+      if (!psid) continue;
+      const cust = await getOrCreateCustomer(
+        env, `Khách Messenger ${psid.slice(-4)}`, psid);
+      const conv = await getOrCreateConversation(
+        env, cust.id, "messenger", `msgr:${psid}`);
+      const { replies, sent } = await handleCustomerText(env, cust, conv, text, frontline);
+      const sentNow = [];
+      if (!frontline) {
+        for (const r of sent) { await sendMessenger(env, psid, r); sentNow.push(r); }
+      }
+      results.push({ psid, mode: operationMode(env, s),
+        suggested_replies: replies, sent_replies: sentNow });
+    }
+  }
+  return results;
+}
+
+async function verifySignature(env, request, raw) {
+  if (!env.META_APP_SECRET) return true;
+  const sig = request.headers.get("X-Hub-Signature-256") || "";
+  const key = await crypto.subtle.importKey("raw",
+    new TextEncoder().encode(env.META_APP_SECRET),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const mac = await crypto.subtle.sign("HMAC", key, raw);
+  const hex = [...new Uint8Array(mac)]
+    .map((b) => b.toString(16).padStart(2, "0")).join("");
+  return sig === `sha256=${hex}`;
+}
+
+// ---------- nhắc xác nhận (cron + gọi tay) ----------
+async function checkReminders(env) {
+  const s = await settings(env);
+  const frontline = operationMode(env, s) === "META_AI_FRONTLINE";
+  const rows = await all(env,
+    "SELECT * FROM conversations WHERE stage='cho_xac_nhan' " +
+    "AND reminder_sent=0 AND summary_sent_at IS NOT NULL");
+  let sent = 0;
+  for (const conv of rows) {
+    const age = Date.now() - Date.parse(conv.summary_sent_at);
+    if (age < s.reminder_minutes * 60000) continue;
+    await run(env, "UPDATE conversations SET reminder_sent=1 WHERE id=?", conv.id);
+    const msg = "Anh xác nhận em lên đơn anh nhé";
+    if (frontline) {
+      await addTask(env, "duyet_gui", "Duyệt gửi tin nhắc xác nhận đơn",
+        msg, conv.customer_id);
+    } else {
+      await addMessage(env, conv.id, "out", msg, "ai_nhac");
+      const cust = await first(env, "SELECT * FROM customers WHERE id=?", conv.customer_id);
+      if (cust?.psid && !cust.psid.startsWith("sim:")) {
+        await sendMessenger(env, cust.psid, msg);
+      }
+    }
+    sent++;
+  }
+  return sent;
+}
+
+// ---------- CSV ----------
+function toCsv(rows) {
+  if (!rows.length) return "";
+  const cols = Object.keys(rows[0]);
+  const esc = (v) => {
+    const s = String(v ?? "");
+    return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+  };
+  return [cols.join(","), ...rows.map((r) => cols.map((c) => esc(r[c])).join(","))]
+    .join("\n");
+}
+function parseCsv(text) {
+  const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/).filter(Boolean);
+  if (!lines.length) return [];
+  const split = (line) => {
+    const out = []; let cur = "", inQ = false;
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (inQ) {
+        if (c === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (c === '"') inQ = false;
+        else cur += c;
+      } else if (c === '"') inQ = true;
+      else if (c === ",") { out.push(cur); cur = ""; }
+      else cur += c;
+    }
+    out.push(cur);
+    return out;
+  };
+  const head = split(lines[0]);
+  return lines.slice(1).map((line) => {
+    const vals = split(line);
+    return Object.fromEntries(head.map((h, i) => [h.trim(), (vals[i] || "").trim()]));
+  });
+}
+
+// ---------- giao diện quản trị ----------
+const UI = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trung tâm điều hành đơn hàng Hoàng Đức Cẩm</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:0;background:#fff9ec;color:#1f2937}
+header{background:#14532d;color:#fff;padding:14px 16px}header b{font-size:19px}
+header small{display:block;color:#fde68a;margin-top:2px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px;background:#e7f4ea}
+nav button{border:1px solid #bfe3cc;background:#fff;border-radius:999px;padding:8px 13px;white-space:nowrap}
+nav button.on{background:#1b7a43;color:#fff}
+main{padding:14px;max-width:980px;margin:auto}
+.card{background:#fff;border:1px solid #e5ddc8;border-radius:14px;padding:14px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.num{font-size:28px;font-weight:800;color:#14532d}
+input,textarea{width:100%;padding:10px;border:1px solid #ccc;border-radius:9px;margin:5px 0;box-sizing:border-box}
+button.act{background:#1b7a43;color:#fff;border:0;border-radius:9px;padding:10px 16px;font-weight:700}
+button.ghost{background:#fff;border:1px solid #1b7a43;color:#14532d;border-radius:9px;padding:8px 13px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;border-bottom:1px solid #eee;text-align:left}
+.msg{padding:8px 11px;border-radius:12px;margin:6px 0;max-width:85%}
+.in{background:#eef2ff}.out{background:#e7f4ea;margin-left:auto}
+.tag{display:inline-block;background:#fef3c7;border-radius:999px;padding:2px 9px;font-size:12px}
+pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
+</style></head><body>
+<header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
+<nav id="nav"></nav><main id="main">Đang tải…</main>
+<script>
+const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách hàng"],["don","Đơn hàng"],["caidat","Cài đặt giá"],["kho","Kho câu trả lời"],["zalo","Việc Zalo"],["nhatky","Nhật ký"]];
+let tab="tongquan";
+const $=s=>document.querySelector(s);
+async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.href="/login";throw new Error("chưa đăng nhập")}return r.json()}
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?'on':'')+'" onclick="tab=\\''+k+'\\';render()">'+v+'</button>').join("")}
+async function render(){nav();const m=$("#main");
+ if(tab==="tongquan"){const d=await api("/api/dashboard");
+  m.innerHTML='<div class="grid">'+[["Khách hàng",d.customers],["Hội thoại",d.conversations],["Đơn đã chốt",d.orders],["Chờ giám đốc",d.waiting_director],["Việc Zalo chờ",d.zalo_tasks],["Câu trong kho",d.knowledge]].map(([k,v])=>'<div class="card"><div class="num">'+v+'</div>'+k+'</div>').join("")+'</div>'
+  +'<div class="card">Chế độ: <b>'+esc(d.operation_mode)+'</b>'+(d.dry_run?' • đang thử, không gửi tin thật':'')+'</div>'
+  +'<div class="card"><b>Thử một tin nhắn khách</b><input id="tname" placeholder="Tên Facebook khách" value="Khách thử"><textarea id="ttext" rows="2" placeholder="Ví dụ: Em ở Lâm Đồng lấy 5 tấn giá sao anh?"></textarea><button class="act" onclick="simulate()">Gửi vào văn phòng</button><div id="simout"></div></div>'
+  +'<div class="card"><b>Xuất dữ liệu</b><p><a href="/api/export/customers.csv">Tải CSV khách hàng</a> • <a href="/api/export/orders.csv">Tải CSV đơn hàng</a></p></div>'}
+ if(tab==="hopthu"){const cs=await api("/api/conversations");
+  m.innerHTML=cs.map(c=>'<div class="card"><b>'+esc(c.fb_name)+'</b> <span class="tag">'+esc(c.channel)+'</span> <span class="tag">'+esc(c.stage)+'</span><div id="msgs'+c.id+'"></div><button class="ghost" onclick="loadMsgs('+c.id+')">Xem hội thoại</button></div>').join("")||"<div class=card>Chưa có hội thoại.</div>"}
+ if(tab==="khach"){const cs=await api("/api/customers");
+  m.innerHTML='<div class="card"><b>Nhập khách từ CSV</b><textarea id="imp" rows="4" placeholder="fb_name,phone,province,address"></textarea><button class="act" onclick="imp()">Nhập, tự lọc trùng SĐT</button> <span id="impout"></span></div>'
+  +'<div class="card"><table><tr><th>Tên</th><th>SĐT</th><th>Tỉnh</th><th>Địa chỉ</th><th>Trạng thái</th></tr>'+cs.map(c=>'<tr><td>'+esc(c.fb_name)+'</td><td>'+esc(c.phone)+'</td><td>'+esc(c.province)+'</td><td>'+esc(c.address)+'</td><td>'+esc(c.stage)+'</td></tr>').join("")+'</table></div>'}
+ if(tab==="don"){const os=await api("/api/orders");
+  m.innerHTML='<div class="card"><table><tr><th>Khách</th><th>Tỉnh</th><th>Tấn</th><th>Đơn giá</th><th>Tổng</th><th>Bao</th><th>Trạng thái</th></tr>'+os.map(o=>'<tr><td>'+esc(o.fb_name)+'</td><td>'+esc(o.province)+'</td><td>'+o.tons+'</td><td>'+o.unit_price.toLocaleString("vi-VN")+'đ</td><td>'+o.total.toLocaleString("vi-VN")+'đ</td><td>'+o.bags+'</td><td>'+esc(o.status)+'</td></tr>').join("")+'</table></div>'}
+ if(tab==="caidat"){const s=await api("/api/settings");
+  m.innerHTML='<div class="card"><b>Phần 3 — bảng giá &amp; khóa cứng (giám đốc điều chỉnh)</b><p>Phiên bản giá hiện tại: '+s.price_version+'. Sửa xong bấm lưu, hệ thống tăng phiên bản và mẫu câu chứa giá cũ tự hết hạn.</p><textarea id="set" rows="16">'+esc(JSON.stringify(s,null,2))+'</textarea><button class="act" onclick="saveSet()">Lưu cài đặt</button> <span id="setout"></span></div>'
+  +'<div class="card"><b>Tính thử giá</b><input id="qp" placeholder="Tỉnh, ví dụ Lâm Đồng"><input id="qt" type="number" step="0.5" placeholder="Số tấn"><button class="ghost" onclick="quote()">Tính</button><div id="qout"></div></div>'}
+ if(tab==="kho"){const ks=await api("/api/knowledge");
+  m.innerHTML=ks.map(k=>'<div class="card"><b>'+esc(k.intent)+'</b> <span class="tag">'+esc(k.status)+'</span> <span class="tag">đã dùng '+k.uses+' lần</span><p>Hỏi: '+esc(k.question)+'</p><p>Đáp mẫu: '+esc(k.template)+'</p>'+(k.status!=="da_duyet"?'<button class="act" onclick="approve('+k.id+')">Duyệt đưa vào kho</button>':"")+'</div>').join("")}
+ if(tab==="zalo"){const ts=await api("/api/tasks");
+  m.innerHTML='<div class="card">Zalo thường Hoàng Đức Cẩm: giữ một phiên mở, không tắt. Việc dưới đây làm lần lượt trong phiên đó.</div>'+ts.map(t=>'<div class="card"><b>'+esc(t.title)+'</b> <span class="tag">'+esc(t.kind)+'</span> <span class="tag">'+esc(t.status)+'</span><pre>'+esc(t.payload)+'</pre>'+(t.status==="cho"?'<button class="act" onclick="doneTask('+t.id+')">Đã làm xong</button>':"")+'</div>').join("")}
+ if(tab==="nhatky"){const a=await api("/api/audit");
+  m.innerHTML='<div class="card"><table><tr><th>Lúc</th><th>Ai</th><th>Việc</th><th>Chi tiết</th></tr>'+a.map(x=>'<tr><td>'+esc(x.created)+'</td><td>'+esc(x.actor)+'</td><td>'+esc(x.action)+'</td><td>'+esc(x.detail)+'</td></tr>').join("")+'</table></div>'}
+}
+async function simulate(){const r=await api("/api/messages/simulate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:$("#tname").value,text:$("#ttext").value})});
+ $("#simout").innerHTML=r.replies.map(x=>'<div class="msg out">'+esc(x)+'</div>').join("")}
+async function loadMsgs(id){const ms=await api("/api/conversations/"+id+"/messages");
+ $("#msgs"+id).innerHTML=ms.map(x=>'<div class="msg '+x.direction+'">'+esc(x.body)+'</div>').join("")}
+async function imp(){const r=await api("/api/import/customers",{method:"POST",body:$("#imp").value});
+ $("#impout").textContent="Đã thêm "+r.added+", bỏ trùng "+r.skipped_duplicate;setTimeout(render,900)}
+async function saveSet(){try{const r=await api("/api/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:$("#set").value});
+ $("#setout").textContent="Đã lưu, phiên bản giá "+r.price_version}catch(e){$("#setout").textContent="Lỗi định dạng"}}
+async function quote(){const r=await api("/api/quote?province="+encodeURIComponent($("#qp").value)+"&tons="+$("#qt").value);
+ $("#qout").innerHTML=r.error?esc(r.error):"<p>"+esc(r.province)+" "+r.tons+" tấn: "+r.unit_price.toLocaleString("vi-VN")+"đ/tấn, tổng "+r.total.toLocaleString("vi-VN")+"đ, giao "+r.bags+" bao.</p>"}
+async function approve(id){await api("/api/knowledge/"+id+"/approve",{method:"POST"});render()}
+async function doneTask(id){await api("/api/tasks/"+id+"/done",{method:"POST"});render()}
+render();
+</script></body></html>`;
+
+const LOGIN = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đăng nhập điều hành</title>
+<style>body{font-family:system-ui,sans-serif;background:#fff9ec;margin:0}
+main{max-width:380px;margin:12vh auto;background:#fff;border:1px solid #e5ddc8;
+border-radius:14px;padding:20px}input{width:100%;padding:11px;border:1px solid #ccc;
+border-radius:9px;box-sizing:border-box;margin:8px 0}
+button{width:100%;background:#1b7a43;color:#fff;border:0;border-radius:9px;
+padding:12px;font-weight:700}</style></head><body><main>
+<b>Trung tâm điều hành đơn hàng</b><p>Nhập mã quản trị của giám đốc.</p>
+<form method="POST" action="/login"><input type="password" name="token"
+autocomplete="current-password" placeholder="Mã quản trị">
+<button>Đăng nhập</button></form></main></body></html>`;
+
+// ---------- xác thực quản trị ----------
+function authorized(env, request) {
+  if (!env.ADMIN_TOKEN) return false;
+  if (request.headers.get("X-Admin-Token") === env.ADMIN_TOKEN) return true;
+  const cookie = request.headers.get("Cookie") || "";
+  return cookie.split(";").some((c) => c.trim() === `hdc_admin=${env.ADMIN_TOKEN}`);
+}
+
+// ---------- định tuyến ----------
+export default {
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(checkReminders(env));
+  },
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const path = url.pathname;
+
+    if (path === "/health") return json({ ok: true });
+
+    // Webhook Messenger: đường công khai riêng, xác minh token + chữ ký.
+    if (path === "/webhook/messenger" && request.method === "GET") {
+      if (url.searchParams.get("hub.mode") === "subscribe" &&
+          env.MESSENGER_VERIFY_TOKEN &&
+          url.searchParams.get("hub.verify_token") === env.MESSENGER_VERIFY_TOKEN) {
+        return new Response(url.searchParams.get("hub.challenge") || "",
+          { headers: { "Content-Type": "text/plain" } });
+      }
+      return new Response("verify token không khớp", { status: 403 });
+    }
+    if (path === "/webhook/messenger" && request.method === "POST") {
+      const raw = await request.arrayBuffer();
+      if (!(await verifySignature(env, request, raw))) {
+        return json({ error: "chữ ký không khớp" }, 403);
+      }
+      const payload = JSON.parse(new TextDecoder().decode(raw) || "{}");
+      return json({ ok: true, results: await handleMessengerEvent(env, payload) });
+    }
+
+    if (path === "/login" && request.method === "GET") {
+      return new Response(LOGIN, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+    if (path === "/login" && request.method === "POST") {
+      const form = await request.formData();
+      if (env.ADMIN_TOKEN && form.get("token") === env.ADMIN_TOKEN) {
+        return new Response(null, { status: 302, headers: {
+          Location: "/",
+          "Set-Cookie": `hdc_admin=${env.ADMIN_TOKEN}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=2592000`,
+        } });
+      }
+      return new Response("Mã quản trị không đúng.", { status: 401 });
+    }
+
+    if (!env.ADMIN_TOKEN) {
+      return json({ error: "Chưa đặt ADMIN_TOKEN (wrangler secret put ADMIN_TOKEN)" }, 503);
+    }
+    if (!authorized(env, request)) {
+      if (path === "/") {
+        return new Response(null, { status: 302, headers: { Location: "/login" } });
+      }
+      return json({ error: "cần mã quản trị" }, 401);
+    }
+
+    if (path === "/" && request.method === "GET") {
+      return new Response(UI, { headers: { "Content-Type": "text/html; charset=utf-8" } });
+    }
+    if (path === "/api/dashboard") {
+      const one = async (sql) => (await first(env, sql))?.n ?? 0;
+      const s = await settings(env);
+      return json({
+        customers: await one("SELECT COUNT(*) n FROM customers"),
+        conversations: await one("SELECT COUNT(*) n FROM conversations"),
+        orders: await one("SELECT COUNT(*) n FROM orders"),
+        waiting_director: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind IN ('duyet_gia','khieu_nai','ngoai_vung')"),
+        zalo_tasks: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind LIKE 'zalo%'"),
+        knowledge: await one("SELECT COUNT(*) n FROM knowledge WHERE status='da_duyet'"),
+        operation_mode: operationMode(env, s),
+        dry_run: env.DRY_RUN === "1" || !env.PAGE_ACCESS_TOKEN,
+      });
+    }
+    if (path === "/api/customers") {
+      return json(await all(env, "SELECT * FROM customers ORDER BY id DESC"));
+    }
+    if (path === "/api/conversations") {
+      return json(await all(env,
+        "SELECT c.*,cu.fb_name FROM conversations c " +
+        "LEFT JOIN customers cu ON cu.id=c.customer_id ORDER BY c.updated DESC"));
+    }
+    const msgMatch = path.match(/^\/api\/conversations\/(\d+)\/messages$/);
+    if (msgMatch) {
+      return json(await all(env,
+        "SELECT * FROM messages WHERE conversation_id=? ORDER BY id",
+        Number(msgMatch[1])));
+    }
+    if (path === "/api/orders") {
+      return json(await all(env,
+        "SELECT o.*,c.fb_name,c.phone FROM orders o " +
+        "LEFT JOIN customers c ON c.id=o.customer_id ORDER BY o.id DESC"));
+    }
+    if (path === "/api/tasks") {
+      return json(await all(env, "SELECT * FROM tasks ORDER BY id DESC"));
+    }
+    if (path === "/api/knowledge") {
+      return json(await all(env, "SELECT * FROM knowledge ORDER BY id DESC"));
+    }
+    if (path === "/api/audit") {
+      return json(await all(env, "SELECT * FROM audit ORDER BY id DESC LIMIT 200"));
+    }
+    if (path === "/api/settings" && request.method === "GET") {
+      return json(await settings(env));
+    }
+    if (path === "/api/settings" && request.method === "POST") {
+      const old = await settings(env);
+      const body = await request.json();
+      const merged = { ...old, ...body, price_version: old.price_version + 1 };
+      await run(env, "INSERT INTO settings(key,value) VALUES('main',?) " +
+        "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+        JSON.stringify(merged));
+      await audit(env, "giam_doc", "sua_cai_dat_gia",
+        `phiên bản giá ${old.price_version} -> ${merged.price_version}`);
+      return json(merged);
+    }
+    if (path === "/api/quote") {
+      const s = await settings(env);
+      const r = quote(url.searchParams.get("province") || "",
+        parseFloat(url.searchParams.get("tons") || "0"), s);
+      return json(r || { error: "Ngoài vùng giao hoặc dưới 2 tấn — chuyển giám đốc duyệt." });
+    }
+    if (path === "/api/export/customers.csv" || path === "/api/export/orders.csv") {
+      const rows = path.includes("customers")
+        ? await all(env, "SELECT id,fb_name,phone,zalo_phone,province,address," +
+            "crop,source,stage,created FROM customers ORDER BY id")
+        : await all(env, "SELECT o.id,c.fb_name,c.phone,o.province,o.tons," +
+            "o.unit_price,o.total,o.bags,o.bonus_bags,o.promises,o.status,o.created " +
+            "FROM orders o LEFT JOIN customers c ON c.id=o.customer_id ORDER BY o.id");
+      return new Response("\uFEFF" + toCsv(rows), { headers: {
+        "Content-Type": "text/csv; charset=utf-8",
+        "Content-Disposition": `attachment; filename="${path.split("/").pop()}"`,
+      } });
+    }
+    if (path === "/api/messages/simulate" && request.method === "POST") {
+      const d = await request.json();
+      const name = d.name || "Khách thử";
+      const cust = await getOrCreateCustomer(env, name, `sim:${name}`,
+        d.channel || "messenger");
+      const conv = await getOrCreateConversation(env, cust.id,
+        d.channel || "messenger", `sim:${cust.id}`);
+      const { replies } = await handleCustomerText(env, cust, conv, d.text || "", false);
+      return json({ replies });
+    }
+    if (path === "/api/import/customers" && request.method === "POST") {
+      const rows = parseCsv(await request.text());
+      let added = 0, skipped = 0;
+      for (const r of rows) {
+        const phone = (r.phone || r["SĐT"] || "").replace(/\D/g, "");
+        if (phone && await first(env, "SELECT 1 AS x FROM customers WHERE phone=?", phone)) {
+          skipped++;
+          continue;
+        }
+        await run(env,
+          "INSERT INTO customers(fb_name,phone,zalo_phone,province,address,crop," +
+          "source,stage,created,updated) VALUES(?,?,?,?,?,?,'nhap_csv',?,?,?)",
+          r.fb_name || r["Tên"] || "", phone, r.zalo_phone || "",
+          r.province || r["Tỉnh"] || "", r.address || r["Địa chỉ"] || "",
+          r.crop || "", r.stage || "moi", now(), now());
+        added++;
+      }
+      await audit(env, "tro_ly", "nhap_csv_khach", `thêm ${added}, bỏ trùng ${skipped}`);
+      return json({ added, skipped_duplicate: skipped });
+    }
+    const approveMatch = path.match(/^\/api\/knowledge\/(\d+)\/approve$/);
+    if (approveMatch && request.method === "POST") {
+      await run(env, "UPDATE knowledge SET status='da_duyet' WHERE id=?",
+        Number(approveMatch[1]));
+      await audit(env, "giam_doc", "duyet_cau_tra_loi", approveMatch[1]);
+      return json({ ok: true });
+    }
+    const doneMatch = path.match(/^\/api\/tasks\/(\d+)\/done$/);
+    if (doneMatch && request.method === "POST") {
+      await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
+        now(), Number(doneMatch[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/reminders/check" && request.method === "POST") {
+      return json({ sent: await checkReminders(env) });
+    }
+    return json({ error: "không tìm thấy" }, 404);
+  },
+};

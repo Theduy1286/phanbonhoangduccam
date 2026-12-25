@@ -1,0 +1,1 @@
+{"name":"hdc-dieu-hanh","private":true,"scripts":{"deploy":"npx wrangler deploy","dev":"npx wrangler dev","test":"node --test test/logic.test.mjs"},"type":"module"}

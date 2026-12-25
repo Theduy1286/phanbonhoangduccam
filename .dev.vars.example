@@ -1,0 +1,9 @@
+# Sao chép thành .dev.vars khi chạy `npx wrangler dev` cục bộ.
+# Trên Cloudflare thật dùng `npx wrangler secret put <TÊN>`. Không ghi khóa thật vào mã.
+ADMIN_TOKEN=
+MESSENGER_VERIFY_TOKEN=
+META_APP_SECRET=
+PAGE_ACCESS_TOKEN=
+AI_API_URL=
+AI_API_KEY=
+AI_MODEL=
