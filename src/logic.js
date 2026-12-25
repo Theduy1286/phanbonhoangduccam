@@ -32,7 +32,7 @@ export const OUTSIDE_PROVINCES = ["Khánh Hòa", "Ninh Thuận", "Đồng Tháp"
 
 export const SEED_KNOWLEDGE = [
   ["có xuất hóa đơn VAT không", "vat",
-   "Dạ bên em xuất được hóa đơn VAT ạ. Anh chị lấy bao nhiêu tấn để em tính tổng cho mình ạ?"],
+   "Dạ bên em xuất được hóa đơn VAT ạ. Anh chị ở tỉnh nào để em báo giá đúng tỉnh mình ạ?"],
   ["thanh toán như thế nào có cọc không", "cod",
    "Dạ mình kiểm hàng rồi mới trả tiền khi xe giao tận vườn ạ, không cần cọc trước. Anh chị ở tỉnh nào ạ?"],
   ["một bao bao nhiêu kg", "bag",
@@ -87,6 +87,18 @@ export function quote(province, tons, s = DEFAULT_SETTINGS) {
     }
   }
   return null;
+}
+
+export function tierQuoteText(province, s = DEFAULT_SETTINGS) {
+  const tiers = provinceGroup(province, s) === "near" ? s.near_tiers : s.far_tiers;
+  return tiers.map(([lo, hi, price]) => {
+    let label;
+    if (hi === null) label = Number.isInteger(lo)
+      ? `từ ${fmtTons(lo)} tấn trở lên` : `trên ${Math.floor(lo)} tấn`;
+    else if (Number.isInteger(hi)) label = `${fmtTons(lo)} đến dưới ${fmtTons(hi)} tấn`;
+    else label = `${fmtTons(lo)} đến ${Math.floor(hi)} tấn`;
+    return `${label}: ${fmtMoney(price)}/tấn`;
+  }).join("; ");
 }
 
 export function detectProvince(text, s = DEFAULT_SETTINGS) {
@@ -297,11 +309,11 @@ export function decide(state, text, s = DEFAULT_SETTINGS) {
       "Bên em giao tận vườn từ 2 tấn, anh chị ở tỉnh nào ạ?"], "cho_tinh");
   }
   if (tons == null) {
-    const tiers = provinceGroup(province, s) === "near" ? s.near_tiers : s.far_tiers;
-    const lo = fmtMoney(Math.min(...tiers.map((x) => x[2])));
-    const hi = fmtMoney(Math.max(...tiers.map((x) => x[2])));
-    return out([`Dạ ${province} giá ${lo} đến ${hi}/tấn tùy số lượng, đã gồm giao tận vườn ạ. ` +
-      "Anh chị lấy khoảng bao nhiêu tấn ạ?"], "cho_so_tan");
+    // Khóa cứng thứ tự (anh dặn 25/12): báo giá các bậc của đúng tỉnh
+    // trước, xong mới hỏi khách lấy bao nhiêu tấn.
+    return out([`Dạ ${province} giá phân gà hữu cơ: ${tierQuoteText(province, s)}, ` +
+      "đã gồm giao tận vườn, kiểm hàng rồi trả tiền ạ. " +
+      "Anh chị lấy bao nhiêu tấn ạ?"], "cho_so_tan");
   }
   if (tons < s.min_tons) {
     return out(["Dạ đơn dưới 2 tấn ít quá, bên em không ghép xe được ạ.",

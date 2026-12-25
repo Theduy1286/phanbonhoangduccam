@@ -40,7 +40,7 @@ INSERT OR IGNORE INTO settings(key, value) VALUES('main',
 
 -- Kho câu trả lời hạt giống (đã duyệt, phiên bản giá 1).
 INSERT INTO knowledge(question,intent,template,conditions,status,price_version,created)
-SELECT 'có xuất hóa đơn VAT không','vat','Dạ bên em xuất được hóa đơn VAT ạ. Anh chị lấy bao nhiêu tấn để em tính tổng cho mình ạ?','{}','da_duyet',1,datetime('now')
+SELECT 'có xuất hóa đơn VAT không','vat','Dạ bên em xuất được hóa đơn VAT ạ. Anh chị ở tỉnh nào để em báo giá đúng tỉnh mình ạ?','{}','da_duyet',1,datetime('now')
 WHERE NOT EXISTS (SELECT 1 FROM knowledge WHERE intent='vat');
 INSERT INTO knowledge(question,intent,template,conditions,status,price_version,created)
 SELECT 'thanh toán như thế nào có cọc không','cod','Dạ mình kiểm hàng rồi mới trả tiền khi xe giao tận vườn ạ, không cần cọc trước. Anh chị ở tỉnh nào ạ?','{}','da_duyet',1,datetime('now')

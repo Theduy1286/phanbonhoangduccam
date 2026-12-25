@@ -46,6 +46,16 @@ test("chưa biết tỉnh không báo giá", () => {
   assert.doesNotMatch(joined, /\d\.\d{3}\.\d{3}/);
 });
 
+test("biết tỉnh chưa biết tấn: báo giá các bậc trước, hỏi tấn sau", () => {
+  const far = decide(freshState(), "Em ở Gia Lai, giá sao anh?", S).replies.join(" ");
+  assert.match(far, /2 đến dưới 5 tấn: 2\.300\.000đ\/tấn/);
+  assert.match(far, /trên 15 tấn: 2\.000\.000đ\/tấn/);
+  assert.ok(far.indexOf("2.300.000đ") < far.indexOf("bao nhiêu tấn"));
+  const near = decide(freshState(), "Em ở Lâm Đồng", S).replies.join(" ");
+  assert.match(near, /2 đến dưới 5 tấn: 2\.100\.000đ\/tấn; từ 5 tấn trở lên: 2\.000\.000đ\/tấn/);
+  assert.ok(near.indexOf("2.100.000đ") < near.indexOf("bao nhiêu tấn"));
+});
+
 test("dưới 2 tấn gửi 2 tin gợi ý", () => {
   const d = decide(freshState(), "Em ở Lâm Đồng lấy 1 tấn được không?", S);
   assert.equal(d.replies.length, 2);
