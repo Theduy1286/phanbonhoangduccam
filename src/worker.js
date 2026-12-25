@@ -234,6 +234,36 @@ async function handleMessengerEvent(env, payload) {
 
 
 
+
+// ---------- lọc kho câu trả lời ----------
+async function cleanKnowledge(env) {
+  const rows = await all(env, "SELECT * FROM knowledge ORDER BY id");
+  let removed = 0, approved = 0, kept = 0;
+  const seen = new Set();
+  for (const k of rows) {
+    const t = k.template || "";
+    const bad =
+      /nguyên chất|ủ tháp/i.test(t) ||
+      /0\d{9}/.test(t.replaceAll("0766 100 502", "").replaceAll("0766100502", "")) ||
+      /0\d{9}/.test(k.question || "") ||
+      /tặng 1 tạ|khuyến mãi|giá rẻ nhất|60 đến 69|2tr - 2tr3/i.test(t) ||
+      /chào anh [A-ZÀ-Ỹ]|chào chị [A-ZÀ-Ỹ]|anh [A-ZÀ-Ỹ][a-zà-ỹ]+ ơi|chị [A-ZÀ-Ỹ][a-zà-ỹ]+ ơi/.test(t) ||
+      t.length > 420 || t.length < 18;
+    const key = k.intent + "|" + t.slice(0, 60);
+    if (bad || seen.has(key)) {
+      await run(env, "DELETE FROM knowledge WHERE id=?", k.id); removed++; continue;
+    }
+    seen.add(key); kept++;
+    if (k.status !== "da_duyet") {
+      await run(env, "UPDATE knowledge SET status='da_duyet' WHERE id=?", k.id);
+      approved++;
+    }
+  }
+  await audit(env, "ai", "loc_kho",
+    `lọc kho câu trả lời: giữ ${kept}, xóa ${removed} câu không phù hợp, duyệt thêm ${approved}`);
+  return { kept, removed, approved };
+}
+
 // ---------- học kho câu trả lời từ lịch sử hộp thư Page ----------
 // Quét các cuộc trò chuyện cũ, ghép câu khách hỏi với câu Page đã trả lời,
 // chỉ học câu đúng khóa cứng; không tạo khách/đơn/việc từ lịch sử.
@@ -1017,6 +1047,9 @@ export default {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
       return json({ ok: true });
+    }
+    if (path === "/api/knowledge/clean" && request.method === "POST") {
+      return json(await cleanKnowledge(env));
     }
     if (path === "/api/learn-history" && request.method === "POST") {
       return json(await learnFromHistory(env));
