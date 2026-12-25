@@ -1220,6 +1220,15 @@ export default {
       await audit(env, "giam_doc", "chi_dao", String(b.text || ""));
       return json({ ok: true });
     }
+    const statusMatch = path.match(/^\/api\/tasks\/(\d+)\/status$/);
+    if (statusMatch && request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      await run(env, "UPDATE tasks SET status=?, done_at=? WHERE id=?",
+        String(b.status || "da_xong"), now(), statusMatch[1]);
+      await audit(env, "tro_ly_dieu_hanh", "bao_cao_giam_doc",
+        `báo cáo Giám đốc trên phần mềm: việc ${statusMatch[1]} ${b.status || "da_xong"} ${b.note || ""}`);
+      return json({ ok: true });
+    }
     const resolveMatch = path.match(/^\/api\/tasks\/(\d+)\/resolve$/);
     if (resolveMatch && request.method === "POST") {
       const b = await request.json().catch(() => ({}));
