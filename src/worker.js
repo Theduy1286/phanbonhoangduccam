@@ -590,6 +590,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 const tabs=[["tongquan","Tổng quan"],["hopthu","Hộp thư"],["khach","Khách hàng"],["don","Đơn hàng"],["caidat","Cài đặt giá"],["kho","Kho câu trả lời"],["zalo","Việc Zalo"],["nhatky","Nhật ký"]];
 let tab="tongquan";
 const $=s=>document.querySelector(s);
+window.sendBossChat=async()=>{const v=document.getElementById("bosschat").value.trim();if(!v)return;await api("/api/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});document.getElementById("bosschatout").innerHTML="<p>Đã nhận chỉ đạo của anh: "+esc(v)+"</p>";document.getElementById("bosschat").value=""};
 window.sendDecision=async(id)=>{const v=document.getElementById("dec"+id).value.trim();if(!v){alert("Anh nhắn quyết định vào khung chat trước ạ");return}await api("/api/tasks/"+id+"/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});load()};
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.href="/login";throw new Error("chưa đăng nhập")}return r.json()}
 function fmtTime(iso){try{return new Date(iso).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour12:false})}catch(e){return iso}}
@@ -608,6 +609,7 @@ const scene='<div id="office3d"></div>';
   const knownTons=cs.filter(c=>c.tons).length;
   const pct=n=>Math.round(n/total*100);
   m.innerHTML=scene+'<div class="boss"><span class="ava" style="background:#d97706">GĐ</span><b style="font-size:20px">Anh — Giám đốc</b><br><small>Chỉ quyết việc lớn: giá riêng, giao ngoại lệ ngoài vùng, khiếu nại nhạy cảm</small><br><span class="pill">● '+(d.waiting_director?d.waiting_director+' việc cần duyệt':'Chờ việc')+'</span><br><small>'+(d.waiting_director?'Bấm xem việc chờ anh quyết ở dưới':'Chờ việc cần duyệt')+'</small></div>'
+  +'<div class="card" style="border:2px solid #14532d"><b>Khung chat với trợ lý điều hành</b><p><small>Anh nhắn chỉ đạo vào đây, em nhận và xử lý.</small></p><input id="bosschat" placeholder="Anh nhắn chỉ đạo cho em…" style="width:70%;padding:12px;border:1px solid #14532d;border-radius:10px"> <button class="act" onclick="sendBossChat()">Gửi</button><div id="bosschatout"></div></div>'
   +(d.waiting_director?'<div class="card" style="border:2px solid #d97706"><b>Việc chờ Giám đốc quyết ('+d.waiting_director+')</b>'+ts.filter(t=>["duyet_gia","khieu_nai","ngoai_vung"].includes(t.kind)).map(t=>'<p>• '+esc(t.title)+(t.payload?' — '+esc(t.payload):'')+' <small>('+fmtTime(t.created)+')</small><br><input id="dec'+t.id+'" placeholder="Anh nhắn quyết định: không giao, không bán, chặn khách này" style="width:70%;padding:10px;border:1px solid #d97706;border-radius:10px"> <button class="act" onclick="sendDecision('+t.id+')">Gửi quyết định</button></p>').join("")+'<p><small>Anh nhắn quyết định vào khung chat dưới từng việc, em xử lý tiếp đúng như anh dặn.</small></p></div>':'')
   +'<div class="sep">Trợ lý điều hành nhận việc · chia việc · soát việc</div>'
   +'<div class="assist"><span class="ava" style="background:#15803d">TL</span><b style="font-size:20px">Em — Trợ lý điều hành</b><br><small>Nhận việc, chia việc, soát việc, báo cáo Giám đốc — tự quyết luồng chốt đơn để ra đơn</small><br><span class="pill">● Đang trực</span><br><small>Quét hộp thư Page mỗi 15 giây, trực văn phòng</small></div>'
@@ -1206,6 +1208,14 @@ export default {
     if (doneMatch && request.method === "POST") {
       await run(env, "UPDATE tasks SET status='xong',done_at=? WHERE id=?",
         now(), Number(doneMatch[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/boss-chat" && request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      await run(env,
+        "INSERT INTO tasks(kind,title,payload,status,created) VALUES(?,?,?,?,?)",
+        "chi_dao_giam_doc", "Chỉ đạo của Giám đốc", String(b.text || ""), "cho", now());
+      await audit(env, "giam_doc", "chi_dao", String(b.text || ""));
       return json({ ok: true });
     }
     const resolveMatch = path.match(/^\/api\/tasks\/(\d+)\/resolve$/);
