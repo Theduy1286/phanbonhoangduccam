@@ -7,6 +7,7 @@
 import {
   DEFAULT_SETTINGS, decide, fmtMoney, learnFromMetaDecision, quote,
 } from "./logic.js";
+import { OFFICE_WEBP_B64 } from "./office.js";
 
 const now = () => new Date().toISOString();
 const json = (obj, status = 200, extra = {}) =>
@@ -456,6 +457,11 @@ table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px;borde
 @keyframes walk1{0%,18%{left:8%;top:62%}42%,60%{left:42%;top:52%}82%,100%{left:8%;top:62%}}
 @keyframes walk2{0%,18%{left:42%;top:52%}42%,60%{left:74%;top:62%}82%,100%{left:42%;top:52%}}
 @keyframes walk3{0%,18%{left:74%;top:62%}42%,60%{left:58%;top:82%}82%,100%{left:74%;top:62%}}
+.office{position:relative;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#eef4f6}
+.office img{width:100%;display:block}
+.nametag{position:absolute;transform:translate(-50%,-100%);background:#14532de8;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 2px 6px #0004}
+.nametag small{display:block;font-weight:600;color:#fde68a;font-size:10px;text-align:center}
+@media(max-width:640px){.nametag{font-size:9px;padding:2px 6px}.nametag small{font-size:8px}.staff{grid-template-columns:1fr 1fr}main{padding:10px}.walker .lb{font-size:8px}}
 pre{white-space:pre-wrap;background:#f8fafc;padding:10px;border-radius:9px}
 </style></head><body>
 <header><b>Trung tâm điều hành đơn hàng</b><small>Hoàng Đức Cẩm • Giám đốc quyết giá &amp; ngoại lệ • AI Meta mặt tiền Messenger</small></header>
@@ -470,21 +476,21 @@ function nav(){$("#nav").innerHTML=tabs.map(([k,v])=>'<button class="'+(tab===k?
 async function render(){nav();const m=$("#main");
  if(tab==="tongquan"){const [d,a,cs,ts]=await Promise.all([api("/api/dashboard"),api("/api/audit"),api("/api/conversations"),api("/api/tasks")]);
   const emp=(name,role,big,note)=>'<div class="emp"><span class="st"><span class="dot"></span>Đang làm việc</span><b>'+name+'</b><small>'+role+'</small><div class="big">'+big+'</div><small>'+note+'</small></div>';
-const desk=(x,y,name,color,badge)=>'<div class="desk" style="left:'+x+'%;top:'+y+'%"></div><div class="person" style="left:calc('+x+'% + 28px);top:calc('+y+'% - 34px)"><div class="lb">'+name+' '+badge+'</div><div class="head"></div><div class="body" style="background:'+color+'"></div></div>';
-  const scene='<div class="scene"><b>Văn phòng điều hành 3D — đang làm việc thật</b><div class="floor">'
-  +desk(38,4,"Giám đốc","#14532d",d.waiting_director+" chờ quyết")
-  +desk(38,34,"Trợ lý em","#f2c94c","quét 15s")
-  +desk(4,62,"Messenger","#1877f2",d.conversations)
-  +desk(27,70,"AI Tư vấn","#7c3aed",d.knowledge+" câu")
-  +desk(50,70,"Báo giá","#d97706","13 tỉnh")
-  +desk(72,62,"Chốt đơn","#dc2626",d.orders)
-  +desk(14,86,"Kho dữ liệu","#0891b2",d.customers)
-  +desk(60,86,"Zalo","#0068ff",d.zalo_tasks+" việc")
-+'<div class="walker w1"><div class="lb">Messenger giao khách</div><div class="head"></div><div class="body" style="background:#1877f2"></div></div>'
+const tag=(x,y,name,note)=>'<div class="nametag" style="left:'+x+'%;top:'+y+'%">'+name+'<small>'+note+'</small></div>';
+  const scene='<div class="office"><img src="/office.webp" alt="Văn phòng điều hành 3D">'
+  +tag(22,40,"Giám đốc Hoàng Đức Cẩm",d.waiting_director+" việc chờ quyết")
+  +tag(39,31,"Trợ lý điều hành (em)","quét hộp thư 15 giây")
+  +tag(55,30,"Nhân viên Messenger",d.conversations+" hội thoại")
+  +tag(68,40,"Nhân viên AI Tư vấn",d.knowledge+" câu trong kho")
+  +tag(84,48,"Nhân viên Zalo",d.zalo_tasks+" việc chờ")
+  +tag(57,56,"Nhân viên Chốt đơn",d.orders+" đơn đã chốt")
+  +tag(37,66,"Nhân viên Kho dữ liệu",d.customers+" khách")
+  +tag(47,71,"Nhân viên Báo giá","13 tỉnh, từ 2 tấn")
+  +'<div class="walker w1"><div class="lb">Messenger giao khách</div><div class="head"></div><div class="body" style="background:#1877f2"></div></div>'
   +'<div class="walker w2"><div class="lb">AI giao chốt đơn</div><div class="head"></div><div class="body" style="background:#7c3aed"></div></div>'
   +'<div class="walker w3"><div class="lb">Chốt giao Zalo</div><div class="head"></div><div class="body" style="background:#dc2626"></div></div>'
   +'</div>';
-    m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
+  m.innerHTML=scene+'<div class="boss"><div class="who">Giám đốc Hoàng Đức Cẩm</div><small>Quyết giá, giảm giá và giao ngoại lệ • '+d.waiting_director+' việc đang chờ anh quyết</small></div><div class="arrow">↕</div>'
   +'<div class="assist"><b>Trợ lý điều hành (em)</b><br><small>Nhận việc, chia việc, soát khóa cứng, báo cáo anh • quét hộp thư Page mỗi 15 giây</small></div><div class="arrow">↓ bàn giao cho các nhân viên ↓</div>'
   +'<div class="staff">'
   +emp("Nhân viên Messenger","Nhận tin khách từ Page",d.conversations,"cuộc trò chuyện")
@@ -602,6 +608,11 @@ export default {
     const path = url.pathname;
 
     if (path === "/health") return json({ ok: true });
+    if (path === "/office.webp") {
+      const bin = Uint8Array.from(atob(OFFICE_WEBP_B64), (c) => c.charCodeAt(0));
+      return new Response(bin, { headers: {
+        "Content-Type": "image/webp", "Cache-Control": "public,max-age=86400" } });
+    }
     if ((path === "/chinh-sach-bao-mat" || path === "/xoa-du-lieu") &&
         request.method === "GET") {
       return new Response(PRIVACY,
