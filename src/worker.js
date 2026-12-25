@@ -558,6 +558,69 @@ window.initOffice = function (data) {
   const wall = new THREE.Mesh(new THREE.BoxGeometry(15, 4.6, 0.18),
     new THREE.MeshStandardMaterial({ color: 0xbfe3f2, transparent: true, opacity: 0.45 }));
   wall.position.set(0, 2.3, -5.2); scene.add(wall);
+
+  // ----- trang trí văn phòng -----
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(9, 0.04, 5.5), mat(0x166534));
+  rug.position.set(0, 0.16, 0.4); rug.receiveShadow = true; scene.add(rug);
+  for (let i = -3; i <= 3; i++) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.6, 0.22), mat(0x64748b));
+    frame.position.set(i * 2.15, 2.3, -5.2); scene.add(frame);
+    const lamp = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.07, 0.22),
+      new THREE.MeshBasicMaterial({ color: 0xfff7cc }));
+    lamp.position.set(i * 2.15, 4.35, -1.5); scene.add(lamp);
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.8), mat(0x475569));
+    rod.position.set(i * 2.15, 4.75, -1.5); scene.add(rod);
+  }
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.85, 0.12), mat(0x14532d));
+  sign.position.set(0, 3.9, -5.05); scene.add(sign);
+  const signFace = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 0.68),
+    new THREE.MeshBasicMaterial({ color: 0xfde68a }));
+  signFace.position.set(0, 3.9, -4.98); scene.add(signFace);
+  function plant(x, z, sc = 1) {
+    const g = new THREE.Group();
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.24, 0.5, 14), mat(0xf8fafc));
+    pot.position.y = 0.25; g.add(pot);
+    for (let i = 0; i < 7; i++) {
+      const leaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.75, 3, 8), mat(0x22c55e));
+      const a = i / 7 * Math.PI * 2;
+      leaf.position.set(Math.cos(a) * 0.22, 0.95, Math.sin(a) * 0.22);
+      leaf.rotation.set(Math.sin(a) * 0.55, 0, Math.cos(a) * 0.55); g.add(leaf);
+    }
+    g.position.set(x, 0.12, z); g.scale.setScalar(sc); scene.add(g);
+  }
+  plant(-6.8, -4.4, 1.25); plant(6.9, -4.4, 1.1); plant(-6.9, 3.9); plant(6.9, 4.1, 0.9); plant(0.9, -4.5, 0.8);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.9, 0.1), mat(0xffffff));
+  board.position.set(-6.2, 2.2, -5.0); scene.add(board);
+  for (let i = 0; i < 4; i++) {
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(2.5 - i * 0.35, 0.09),
+      new THREE.MeshBasicMaterial({ color: [0x16a34a, 0x2563eb, 0xdc2626, 0xd97706][i] }));
+    line.position.set(-6.35, 2.75 - i * 0.38, -4.94); scene.add(line);
+  }
+  const shelf = new THREE.Group();
+  for (let i = 0; i < 3; i++) {
+    const sh = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.09, 0.55), mat(0x8a5a33));
+    sh.position.y = 0.5 + i * 0.75; shelf.add(sh);
+    for (let j = 0; j < 5; j++) {
+      const book = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.55, 0.36),
+        mat([0xdc2626, 0x2563eb, 0x16a34a, 0xd97706, 0x7c3aed][j]));
+      book.position.set(-0.9 + j * 0.42, 0.82 + i * 0.75, 0); shelf.add(book);
+    }
+  }
+  shelf.position.set(6.4, 0.12, -5.0); scene.add(shelf);
+  for (let i = 0; i < 5; i++) {
+    const bag = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.55, 0.5),
+      mat(i % 2 ? 0x16a34a : 0xf59e0b));
+    bag.position.set(-6.6 + (i % 3) * 0.95, 0.4 + Math.floor(i / 3) * 0.58, 2.2);
+    bag.rotation.y = i * 0.18; bag.castShadow = true; scene.add(bag);
+  }
+  const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 28), mat(0xffffff));
+  clockFace.rotation.x = Math.PI / 2; clockFace.position.set(4.6, 3.6, -5.05); scene.add(clockFace);
+  const sofa = new THREE.Group();
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.45, 1.0), mat(0x1d4ed8));
+  seat.position.y = 0.45; sofa.add(seat);
+  const sback = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.85, 0.28), mat(0x1e40af));
+  sback.position.set(0, 0.95, -0.4); sofa.add(sback);
+  sofa.position.set(-4.8, 0.12, 4.2); scene.add(sofa);
   function desk(x, z, ry = 0) {
     const g = new THREE.Group();
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 0.95), mat(0x9a6a3f));
