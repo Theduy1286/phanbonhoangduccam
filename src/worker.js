@@ -1149,6 +1149,14 @@ export default {
         "SELECT * FROM messages WHERE conversation_id=? ORDER BY id",
         Number(msgMatch[1])));
     }
+    if (path === "/api/orders-sync" && request.method === "POST") {
+      const b = await request.json().catch(() => ({}));
+      let cust = await first(env, "SELECT id FROM customers WHERE fb_name=?", String(b.name||""));
+      if (!cust) { await run(env,"INSERT INTO customers(fb_name,province,stage,created) VALUES(?,?,?,?)",String(b.name||""),String(b.province||""),"da_chot",now()); cust = await first(env,"SELECT id FROM customers WHERE fb_name=?",String(b.name||"")); }
+      const exists = await first(env,"SELECT id FROM orders WHERE customer_id=? AND tons=? AND total=?",cust.id,Number(b.tons||0),Number(b.total||0));
+      if (!exists) await run(env,"INSERT INTO orders(customer_id,province,tons,unit_price,total,bags,status,created) VALUES(?,?,?,?,?,?,?,?)",cust.id,String(b.province||""),Number(b.tons||0),Number(b.unit_price||0),Number(b.total||0),Number(b.bags||0),"da_chot",now());
+      return json({ ok: true });
+    }
     if (path === "/api/orders") {
       return json(await all(env,
         "SELECT o.*,c.fb_name,c.phone FROM orders o " +
