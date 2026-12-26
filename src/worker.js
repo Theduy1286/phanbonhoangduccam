@@ -605,7 +605,7 @@ let tab="tongquan";
 const $=s=>document.querySelector(s);
 window.uploadAcc=async()=>{const f=document.getElementById("accfile").files[0];if(!f){alert("Anh chọn file Excel trước ạ");return}await api("/api/accountant-upload",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:f.name,size:f.size})});document.getElementById("accout").innerHTML="<p>Đã up "+esc(f.name)+" cho Kế toán kiểm tra đơn đã giao và tính tiền về.</p>"};
 window.sendBossChat=async()=>{const v=document.getElementById("bosschat").value.trim();if(!v)return;await api("/api/boss-chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});document.getElementById("bosschatout").innerHTML="<p>Đã nhận chỉ đạo của anh: "+esc(v)+"</p>";document.getElementById("bosschat").value=""};
-window.sendDecision=async(id)=>{const v=document.getElementById("dec"+id).value.trim();if(!v){alert("Anh nhắn quyết định vào khung chat trước ạ");return}await api("/api/tasks/"+id+"/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});load()};
+window.sendDecision=async(id)=>{const v=document.getElementById("dec"+id).value.trim();if(!v){alert("Anh nhắn quyết định vào khung chat trước ạ");return}document.getElementById("dec"+id).closest("p").style.display="none";await api("/api/tasks/"+id+"/resolve",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:v})});load()};
 async function api(p,o){const r=await fetch(p,o);if(r.status===401){location.href="/login";throw new Error("chưa đăng nhập")}return r.json()}
 function fmtTime(iso){try{return new Date(iso).toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour12:false})}catch(e){return iso}}
 function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
@@ -1120,7 +1120,7 @@ export default {
         customers: await one("SELECT COUNT(*) n FROM customers"),
         conversations: await one("SELECT COUNT(*) n FROM conversations"),
         orders: await one("SELECT COUNT(*) n FROM orders"),
-        waiting_director: await one("SELECT COUNT(DISTINCT COALESCE(customer_id,0)||'|'||title) n FROM tasks WHERE status='cho' AND kind IN ('duyet_gia','khieu_nai','ngoai_vung')"),
+        waiting_director: await one("SELECT COUNT(*) n FROM (SELECT DISTINCT customer_id,title FROM tasks WHERE status='cho' AND kind IN ('duyet_gia','khieu_nai','ngoai_vung'))"),
         zalo_tasks: await one("SELECT COUNT(*) n FROM tasks WHERE status='cho' AND kind LIKE 'zalo%'"),
         knowledge: await one("SELECT COUNT(*) n FROM knowledge WHERE status='da_duyet'"),
         today_customers: await one("SELECT COUNT(*) n FROM customers WHERE date(created,'+7 hours')=date('now','+7 hours')"),
