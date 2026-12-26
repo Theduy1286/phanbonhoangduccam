@@ -1252,6 +1252,9 @@ export default {
         "INSERT INTO tasks(kind,title,payload,status,created) VALUES(?,?,?,?,?)",
         "chi_dao_giam_doc", "Chỉ đạo của Giám đốc", String(b.text || ""), "cho", now());
       await audit(env, "giam_doc", "chi_dao", String(b.text || ""));
+      if (b.text && !String(b.text).startsWith("✅") && !String(b.text).startsWith("BÁO CÁO") && !String(b.text).startsWith("KẾ TOÁN")) {
+        await run(env,"INSERT INTO tasks(kind,title,payload,status,created) VALUES(?,?,?,?,?)","chi_dao_giam_doc","Trợ lý trả lời Giám đốc","📩 Em đã nhận chỉ đạo của anh, đang xử lý và sẽ trả lời kết quả ngay trong khung chat này ạ.","dang_lam",now());
+      }
       return json({ ok: true });
     }
     const statusMatch = path.match(/^\/api\/tasks\/(\d+)\/status$/);
