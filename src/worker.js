@@ -975,7 +975,7 @@ window.initOffice = function (data) {
   }
   tick();
 };
-if(window.__officeData)initOffice(window.__officeData);</script></body></html>`;
+if(window.__officeData)initOffice(window.__officeData);</script><script>setTimeout(()=>{document.querySelectorAll(".chatbox").forEach(c=>c.scrollTop=c.scrollHeight)},800)</script></body></html>`;
 
 const LOGIN = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
